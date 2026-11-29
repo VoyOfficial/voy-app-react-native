@@ -14,6 +14,10 @@ jest.mock('axios');
 describe('Infra: AxiosAdapter', () => {
   const originalAccessToken = process.env.API_ACCESS_TOKEN;
 
+  beforeEach(() => {
+    delete process.env.API_ACCESS_TOKEN;
+  });
+
   afterEach(() => {
     if (originalAccessToken === undefined) {
       delete process.env.API_ACCESS_TOKEN;

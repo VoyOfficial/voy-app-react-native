@@ -4,6 +4,9 @@
 set -eu
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+# shellcheck source=overlay-env-secrets.sh
+. "$ROOT_DIR/scripts/overlay-env-secrets.sh"
+
 ENV_FILE="$ROOT_DIR/.env"
 SECRETS="$ROOT_DIR/.env.secrets"
 
@@ -16,28 +19,5 @@ if [ ! -f "$SECRETS" ]; then
   exit 0
 fi
 
-tmp=$(mktemp)
-awk '
-  FNR == NR {
-    if ($0 ~ /^[A-Za-z_][A-Za-z0-9_]*=/) {
-      key = substr($0, 1, index($0, "=") - 1)
-      secret[key] = $0
-      order[++n] = key
-    }
-    next
-  }
-  /^[A-Za-z_][A-Za-z0-9_]*=/ {
-    key = substr($0, 1, index($0, "=") - 1)
-    if (key in secret) {
-      next
-    }
-  }
-  { print }
-  END {
-    for (i = 1; i <= n; i++) {
-      print secret[order[i]]
-    }
-  }
-' "$SECRETS" "$ENV_FILE" > "$tmp"
-mv "$tmp" "$ENV_FILE"
+overlay_env_secrets "$ENV_FILE" "$SECRETS" "$ENV_FILE"
 echo "Applied .env.secrets onto .env (rebuild the app so react-native-config picks it up)"
