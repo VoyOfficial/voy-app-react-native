@@ -3,8 +3,8 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "react-native run-android",
-    "ios": "react-native run-ios",
+    "android": "sh scripts/env-apply-secrets.sh && react-native run-android",
+    "ios": "sh scripts/env-apply-secrets.sh && react-native run-ios",
     "start": "react-native start",
     "test": "jest --passWithNoTests --coverage --no-cache --runInBand",
     "test:staged": "jest --passWithNoTests --findRelatedTests --no-cache --runInBand",

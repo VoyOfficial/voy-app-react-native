@@ -29,6 +29,8 @@ Authorization: Bearer <API_ACCESS_TOKEN>
 
 O valor é o mesmo de `API_ACCESS_TOKEN` (`process.env` no Jest, `react-native-config` no app). Sem token, o header não é enviado — o serviço local com `REQUIRE_API_TOKEN=false` continua aberto. No Render o gate está ligado: coloque o segredo em `.env.secrets` (ou no ambiente do processo de teste). Sem o header, `/v1/**` responde 401.
 
+O app nativo não lê `.env.secrets` direto. `yarn ios` e `yarn android` aplicam esse arquivo sobre o `.env` ativo e o `react-native-config` grava as chaves no binário. Depois de criar ou trocar o token, rode de novo `yarn ios` ou `yarn android`. Recarregar o Metro não atualiza o token.
+
 - **Android:** `android/app/build.gradle` aplica `dotenv.gradle`.
 - **iOS:** o pod `react-native-config` (autolink + `pod install`) gera `GeneratedDotEnv.m` no build; o `Podfile` aponta `ENVFILE` para o `.env` da raiz. Após clonar ou mudar pods: `cd ios && pod install`.
 
