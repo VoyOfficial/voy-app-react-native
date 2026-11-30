@@ -2,6 +2,8 @@
 set -eu
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+# shellcheck source=overlay-env-secrets.sh
+. "$ROOT_DIR/scripts/overlay-env-secrets.sh"
 TARGET=${1:-}
 
 usage() {
@@ -16,8 +18,14 @@ case "$TARGET" in
       echo "Missing env package: $SRC" >&2
       exit 1
     fi
-    cp "$SRC" "$ROOT_DIR/.env"
-    echo "Active env: $TARGET (API_URL from .env.$TARGET → .env)"
+    SECRETS="$ROOT_DIR/.env.secrets"
+    if [ -f "$SECRETS" ]; then
+      overlay_env_secrets "$SRC" "$SECRETS" "$ROOT_DIR/.env"
+      echo "Active env: $TARGET (API_URL from .env.$TARGET, secrets overlaid from .env.secrets → .env)"
+    else
+      cp "$SRC" "$ROOT_DIR/.env"
+      echo "Active env: $TARGET (API_URL from .env.$TARGET → .env)"
+    fi
     ;;
   *)
     usage >&2
