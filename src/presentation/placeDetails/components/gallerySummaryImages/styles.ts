@@ -1,29 +1,35 @@
 import styled from 'styled-components/native';
-import { AppThemeShape } from '../../../theme/theme';
+import { ThemeProps } from '../../../theme/theme';
 import { formatShadowCss, formatTextCss } from '../../../theme/tokens';
-
-type ThemeProps = { theme: AppThemeShape };
 
 export const GallerySummaryImageButton = styled.TouchableOpacity``;
 
-export const GallerySummaryImageBackground = styled.View`
+export const GallerySummaryImageShadow = styled.View`
   width: ${({ theme }: ThemeProps) => theme.tokens.galleryThumbWidth}px;
   height: ${({ theme }: ThemeProps) => theme.tokens.galleryThumbHeight}px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
+  margin-horizontal: ${({ theme }: ThemeProps) => theme.spacings.gap.thumb}px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surface};
+  ${({ theme }: ThemeProps) => formatShadowCss(theme.shadows.preview)}
+`;
+
+export const GallerySummaryImageBackground = styled.View`
   position: absolute;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
   background-color: ${({ theme }: ThemeProps) =>
     theme.colors.themeColors.overlay.dark};
-  right: 0;
   z-index: 1;
   border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
-  margin-right: 5px;
 `;
 
 export const GallerySummaryImage = styled.Image`
-  width: ${({ theme }: ThemeProps) => theme.tokens.galleryThumbWidth}px;
-  height: ${({ theme }: ThemeProps) => theme.tokens.galleryThumbHeight}px;
+  width: 100%;
+  height: 100%;
   border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
-  margin-horizontal: 5px;
-  ${({ theme }: ThemeProps) => formatShadowCss(theme.shadows.preview)}
 `;
 
 export const MostAvailableNumberOfImages = styled.Text`
@@ -34,9 +40,11 @@ export const MostAvailableNumberOfImages = styled.Text`
 
 export const WrapperMostAvailableNumberOfImages = styled.View`
   position: absolute;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
   z-index: 2;
-  width: ${({ theme }: ThemeProps) => theme.tokens.galleryThumbWidth}px;
-  height: ${({ theme }: ThemeProps) => theme.tokens.galleryThumbHeight}px;
   justify-content: center;
   align-items: center;
   padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.xs}px;

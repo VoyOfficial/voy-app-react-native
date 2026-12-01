@@ -1,9 +1,7 @@
 import styled from 'styled-components/native';
 import Icon from '../../../assets/fonts/Voy';
-import { AppThemeShape } from '../../../theme/theme';
+import { ThemeProps } from '../../../theme/theme';
 import { formatTextCss } from '../../../theme/tokens';
-
-type ThemeProps = { theme: AppThemeShape };
 
 const DetailRow = styled.View`
   margin-top: ${({ theme }: ThemeProps) => theme.spacings.gap.compact}px;

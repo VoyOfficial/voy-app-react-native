@@ -3,6 +3,7 @@ import {
   GallerySummaryImage,
   GallerySummaryImageBackground,
   GallerySummaryImageButton,
+  GallerySummaryImageShadow,
   MostAvailableNumberOfImages,
   WrapperMostAvailableNumberOfImages,
 } from './styles';
@@ -27,10 +28,14 @@ const GallerySummaryImages = ({
           accessibilityLabel={`Visualizar foto ${index + 1}`}
           onPress={() => press(images[index], false)}
         >
-          <GallerySummaryImage
-            testID={`gallery_summary_image_${index}_id`}
-            source={{ uri: images[index] }}
-          />
+          <GallerySummaryImageShadow
+            testID={`gallery_summary_image_shadow_${index}_id`}
+          >
+            <GallerySummaryImage
+              testID={`gallery_summary_image_${index}_id`}
+              source={{ uri: images[index] }}
+            />
+          </GallerySummaryImageShadow>
         </GallerySummaryImageButton>,
       );
     }
@@ -57,23 +62,27 @@ const GallerySummaryImages = ({
           }
           onPress={() => press(images[index], isOverflowTile)}
         >
-          {isOverflowTile && (
-            <>
-              <WrapperMostAvailableNumberOfImages>
-                <MostAvailableNumberOfImages testID="most_available_number_of_images_id">
-                  {`+${mostAvailableNumberOfImages + 1}`}
-                </MostAvailableNumberOfImages>
-              </WrapperMostAvailableNumberOfImages>
-              <GallerySummaryImageBackground
-                testID={`gallery_summary_image_background_${index}_id`}
-              />
-            </>
-          )}
+          <GallerySummaryImageShadow
+            testID={`gallery_summary_image_shadow_${index}_id`}
+          >
+            {isOverflowTile && (
+              <>
+                <WrapperMostAvailableNumberOfImages>
+                  <MostAvailableNumberOfImages testID="most_available_number_of_images_id">
+                    {`+${mostAvailableNumberOfImages + 1}`}
+                  </MostAvailableNumberOfImages>
+                </WrapperMostAvailableNumberOfImages>
+                <GallerySummaryImageBackground
+                  testID={`gallery_summary_image_background_${index}_id`}
+                />
+              </>
+            )}
 
-          <GallerySummaryImage
-            testID={`gallery_summary_image_${index}_id`}
-            source={{ uri: images[index] }}
-          />
+            <GallerySummaryImage
+              testID={`gallery_summary_image_${index}_id`}
+              source={{ uri: images[index] }}
+            />
+          </GallerySummaryImageShadow>
         </GallerySummaryImageButton>,
       );
     }

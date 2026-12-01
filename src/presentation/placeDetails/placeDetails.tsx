@@ -10,6 +10,7 @@ import {
   DistanceDetailsContainer,
   DistanceOfLocal,
   DistanceOfLocalContainer,
+  GallerySummaryBackdrop,
   GallerySummaryImagesWrapper,
   ImagesWrapper,
   Location,
@@ -96,7 +97,9 @@ const PlaceDetails = ({
               resizeMode="cover"
             />
             <GallerySummaryImagesWrapper testID="gallery_summary_wrapper_id">
-              <BlurOfGallerySummaryImages />
+              <GallerySummaryBackdrop>
+                <BlurOfGallerySummaryImages />
+              </GallerySummaryBackdrop>
               <GallerySummaryImages
                 images={gallerySummaryImages}
                 press={pressSummaryImageFromGallery}

@@ -1,10 +1,8 @@
 import styled from 'styled-components/native';
 import { BlurView } from '@react-native-community/blur';
 import Icon from '../assets/fonts/Voy';
-import { AppThemeShape } from '../theme/theme';
+import { ThemeProps } from '../theme/theme';
 import { formatTextCss } from '../theme/tokens';
-
-type ThemeProps = { theme: AppThemeShape };
 
 export const Title = styled.Text`
   ${formatTextCss('display')}
@@ -107,10 +105,21 @@ export const GallerySummaryImagesWrapper = styled.View`
   position: absolute;
   bottom: 0;
   align-self: center;
-  padding-vertical: 14px;
+  padding-vertical: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.option}px;
   padding-horizontal: ${({ theme }: ThemeProps) =>
     theme.spacings.padding.compact}px;
-  margin-bottom: 36px;
+  margin-bottom: ${({ theme }: ThemeProps) =>
+    theme.tokens.gallerySummaryBottomOffset}px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.overlay}px;
+`;
+
+export const GallerySummaryBackdrop = styled.View`
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  right: 0px;
+  bottom: 0px;
   border-radius: ${({ theme }: ThemeProps) => theme.radii.overlay}px;
   overflow: hidden;
   background-color: ${({ theme }: ThemeProps) =>
@@ -125,9 +134,8 @@ export const BlurOfGallerySummaryImages = styled(BlurView).attrs(
   }),
 )`
   position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  right: 0;
-  border-radius: ${({ theme }: ThemeProps) => theme.radii.overlay}px;
+  top: 0px;
+  left: 0px;
+  bottom: 0px;
+  right: 0px;
 `;
