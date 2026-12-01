@@ -1,15 +1,15 @@
-import { Dimensions } from 'react-native';
 import styled from 'styled-components/native';
-import { AppThemeShape } from '../../theme/theme';
-
-type ThemeProps = { theme: AppThemeShape };
-
-const dimensions = Dimensions.get('screen');
+import { ThemeProps } from '../../theme/theme';
 
 export const Container = styled.View`
   position: absolute;
-  width: ${dimensions.width}px;
-  height: ${dimensions.height}px;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
+  z-index: ${({ theme }: ThemeProps) => theme.tokens.blockingOverlayElevation};
+  elevation: ${({ theme }: ThemeProps) =>
+    theme.tokens.blockingOverlayElevation};
   justify-content: center;
   align-items: center;
   background-color: ${({ theme }: ThemeProps) =>

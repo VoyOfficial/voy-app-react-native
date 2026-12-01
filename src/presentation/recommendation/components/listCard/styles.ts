@@ -1,9 +1,7 @@
 import styled from 'styled-components/native';
 import Icon from '../../../assets/fonts/Voy';
-import { AppThemeShape } from '../../../theme/theme';
+import { ThemeProps } from '../../../theme/theme';
 import { formatShadowCss, formatTextCss } from '../../../theme/tokens';
-
-type ThemeProps = { theme: AppThemeShape };
 
 export const Container = styled.View`
   background-color: ${({ theme }: ThemeProps) =>

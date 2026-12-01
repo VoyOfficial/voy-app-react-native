@@ -1,7 +1,5 @@
 import styled from 'styled-components/native';
-import { AppThemeShape } from '../theme/theme';
-
-type ThemeProps = { theme: AppThemeShape };
+import { ThemeProps } from '../theme/theme';
 
 export const Wrapper = styled.View`
   flex: 1;

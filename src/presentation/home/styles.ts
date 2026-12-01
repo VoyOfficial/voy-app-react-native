@@ -1,8 +1,6 @@
 import styled from 'styled-components/native';
-import { AppThemeShape } from '../theme/theme';
+import { ThemeProps } from '../theme/theme';
 import { formatShadowCss } from '../theme/tokens';
-
-type ThemeProps = { theme: AppThemeShape };
 
 export const Container = styled.View`
   flex: 1;
@@ -11,7 +9,7 @@ export const Container = styled.View`
 `;
 
 export const SearchHeader = styled.View`
-  height: 100px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.homeSearchHeaderHeight}px;
   width: 100%;
   justify-content: flex-end;
   align-items: flex-end;

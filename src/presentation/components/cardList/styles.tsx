@@ -1,10 +1,7 @@
-import React from 'react';
 import { FlatList } from 'react-native';
 import styled from 'styled-components/native';
-import { AppThemeShape } from '../../theme/theme';
+import { ThemeProps } from '../../theme/theme';
 import { formatTextCss } from '../../theme/tokens';
-
-type ThemeProps = { theme: AppThemeShape };
 
 type HeaderWrapperProps = {
   hasHeader?: boolean;
@@ -40,5 +37,5 @@ const ItemSeparator = styled.View`
 
 export const List = styled.FlatList.attrs({
   showsVerticalScrollIndicator: false,
-  ItemSeparatorComponent: () => <ItemSeparator />,
+  ItemSeparatorComponent: ItemSeparator,
 })`` as unknown as typeof FlatList;

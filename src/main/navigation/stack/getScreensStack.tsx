@@ -4,15 +4,13 @@ import HomeFactory from '../../factories/presentation/homeFactory';
 import { Routes } from '../routes';
 import PlaceDetailsFactory from '../../factories/presentation/placeDetailsFactory';
 import Icon from '../../../presentation/assets/fonts/Voy';
-import { AppThemeShape } from '../../../presentation/theme/theme';
+import { ThemeProps } from '../../../presentation/theme/theme';
 import { formatShadowCss } from '../../../presentation/theme/tokens';
 import Actions from '../Actions';
 import { navigator } from '../index';
 import PlaceListFactory from '../../factories/presentation/placeListFactory';
 import SearchFactory from '../../../../src/main/factories/presentation/searchFactory';
 import { Stack } from './stackNavigation';
-
-type ThemeProps = { theme: AppThemeShape };
 
 const getScreensStack = () => {
   return (
@@ -88,9 +86,9 @@ const HeaderLeftButtonBack = styled.TouchableOpacity`
   margin-bottom: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
   margin-left: -${({ theme }: ThemeProps) => theme.spacings.padding.md}px;
   padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.sm}px;
-  padding-top: 6px;
-  padding-bottom: 6px;
-  padding-right: 6px;
+  padding-top: ${({ theme }: ThemeProps) => theme.spacings.padding.tight}px;
+  padding-bottom: ${({ theme }: ThemeProps) => theme.spacings.padding.tight}px;
+  padding-right: ${({ theme }: ThemeProps) => theme.spacings.padding.tight}px;
 `;
 
 const HeaderLeftButtonWithBackgroundWhite = styled(HeaderLeftButtonBack)`

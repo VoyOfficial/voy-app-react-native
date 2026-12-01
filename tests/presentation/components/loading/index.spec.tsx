@@ -16,6 +16,10 @@ describe('Components: Loading', () => {
     expect(container.props.style.backgroundColor).toEqual(
       lightTheme.colors.appColors.screenBackground,
     );
+    expect(container.props.style.top).toEqual(0);
+    expect(container.props.style.right).toEqual(0);
+    expect(container.props.style.bottom).toEqual(0);
+    expect(container.props.style.left).toEqual(0);
     expect(indicator.props.color).toEqual(
       lightTheme.colors.themeColors.primary.dark,
     );

@@ -1,21 +1,21 @@
-import { Dimensions } from 'react-native';
 import styled from 'styled-components/native';
-import { AppThemeShape } from '../../theme/theme';
+import { ThemeProps } from '../../theme/theme';
 import { formatShadowCss, formatTextCss } from '../../theme/tokens';
-
-type ThemeProps = { theme: AppThemeShape };
-
-const dimensions = Dimensions.get('screen');
 
 export const Container = styled.View`
   position: absolute;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
+  z-index: ${({ theme }: ThemeProps) => theme.tokens.blockingOverlayElevation};
+  elevation: ${({ theme }: ThemeProps) =>
+    theme.tokens.blockingOverlayElevation};
   background-color: ${({ theme }: ThemeProps) =>
     theme.colors.appColors.screenBackground};
   justify-content: center;
   align-items: center;
   padding-horizontal: ${({ theme }: ThemeProps) => theme.spacings.padding.lg}px;
-  width: ${dimensions.width}px;
-  height: ${dimensions.height}px;
 `;
 
 export const MessageWrapper = styled.View`

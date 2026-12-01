@@ -1,12 +1,11 @@
 import styled from 'styled-components/native';
-import { AppThemeShape } from '../../theme/theme';
+import { ThemeProps } from '../../theme/theme';
 import { formatShadowCss, formatTextCss } from '../../theme/tokens';
 import Icon from '../../assets/fonts/Voy';
 
-type ThemeProps = { theme: AppThemeShape };
-
 export const OptionButton = styled.TouchableOpacity`
-  padding-vertical: 14px;
+  padding-vertical: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.option}px;
   border-bottom-width: 1px;
   border-color: ${({ theme }: ThemeProps) => theme.colors.appColors.border};
   flex-direction: row;
@@ -56,7 +55,8 @@ export const Container = styled.View`
 
 const SectionToggleButton = styled.TouchableOpacity`
   flex-direction: row;
-  padding-vertical: 18px;
+  padding-vertical: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.modalHeader}px;
   border-bottom-width: 1px;
   border-color: ${({ theme }: ThemeProps) => theme.colors.appColors.border};
   padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.section}px;

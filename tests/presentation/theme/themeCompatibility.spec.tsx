@@ -91,7 +91,7 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
   );
 
   test.each(themeCases)(
-    'should apply $name theme tokens and Figma typography to PlaceDetails screen',
+    'should apply $name theme tokens, typography, and unclipped gallery shadows to PlaceDetails screen',
     ({ theme }) => {
       const { getByTestId } = renderWithTheme(
         <PlaceDetails
@@ -127,6 +127,15 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
       const locationIconStyle = extractStyle(
         getByTestId('location_icon_id').props.style,
       );
+      const galleryWrapperStyle = extractStyle(
+        getByTestId('gallery_summary_wrapper_id').props.style,
+      );
+      const thumbShadowStyle = extractStyle(
+        getByTestId('gallery_summary_image_shadow_0_id').props.style,
+      );
+      const thumbImageStyle = extractStyle(
+        getByTestId('gallery_summary_image_0_id').props.style,
+      );
 
       expect(containerStyle.backgroundColor).toEqual(
         theme.colors.appColors.surface,
@@ -136,11 +145,19 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
       expect(locationIconStyle.color).toEqual(
         theme.colors.themeColors.icon.positive,
       );
+      expect(galleryWrapperStyle.overflow).not.toEqual('hidden');
+      expect(thumbShadowStyle.elevation).toEqual(
+        theme.shadows.preview.elevation,
+      );
+      expect(thumbShadowStyle.shadowOpacity).toEqual(
+        theme.shadows.preview.opacity,
+      );
+      expect(thumbImageStyle.elevation).toBeUndefined();
     },
   );
 
   test.each(themeCases)(
-    'should apply $name theme tokens to Search and FilterModal',
+    'should apply $name theme tokens and elevate FilterModal above cards in Search',
     ({ theme }) => {
       const { getByTestId } = renderWithTheme(
         <Provider {...{ filter: new Filter() }}>
@@ -161,6 +178,9 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
       const containerStyle = extractStyle(
         getByTestId('search_container_id').props.style,
       );
+      const filterPanelStyle = extractStyle(
+        getByTestId('filter_panel_id').props.style,
+      );
       const modalStyle = extractStyle(
         getByTestId('filter_modal_id').props.style,
       );
@@ -175,6 +195,9 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
         theme.colors.appColors.surface,
       );
       expect(modalStyle.borderTopLeftRadius).toEqual(theme.radii.sm);
+      expect(Number(filterPanelStyle.elevation)).toBeGreaterThan(
+        theme.shadows.card.elevation,
+      );
       expect(backIconStyle.color).toEqual(
         theme.colors.themeColors.icon.positive,
       );
@@ -182,7 +205,7 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
   );
 
   test.each(themeCases)(
-    'should apply $name theme tokens to Error component',
+    'should apply $name theme tokens and responsive absolute fill to Error component',
     ({ theme }) => {
       const { getByTestId } = renderWithTheme(
         <Error
@@ -203,6 +226,10 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
       expect(containerStyle.backgroundColor).toEqual(
         theme.colors.appColors.screenBackground,
       );
+      expect(containerStyle.top).toEqual(0);
+      expect(containerStyle.right).toEqual(0);
+      expect(containerStyle.bottom).toEqual(0);
+      expect(containerStyle.left).toEqual(0);
       expect(retryStyle.backgroundColor).toEqual(
         theme.colors.themeColors.primary.dark,
       );

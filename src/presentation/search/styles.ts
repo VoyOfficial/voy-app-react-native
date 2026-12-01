@@ -1,15 +1,14 @@
 import styled from 'styled-components/native';
-import { AppThemeShape } from '../theme/theme';
+import { ThemeProps } from '../theme/theme';
 import { formatShadowCss } from '../theme/tokens';
 import Icon from '../assets/fonts/Voy';
-
-type ThemeProps = { theme: AppThemeShape };
 
 export const Container = styled.View`
   flex: 1;
   background-color: ${({ theme }: ThemeProps) =>
     theme.colors.appColors.screenBackground};
-  padding-top: 80px;
+  padding-top: ${({ theme }: ThemeProps) =>
+    theme.tokens.searchHeaderTopOffset}px;
 `;
 
 export const HeaderWrapper = styled.View`
@@ -88,8 +87,9 @@ export const FilterModalWrapper = styled.View`
   margin-horizontal: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
   margin-top: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
   position: absolute;
-  top: 120px;
+  top: ${({ theme }: ThemeProps) => theme.tokens.filterModalTopOffset}px;
   left: 0;
   right: 0;
-  z-index: 10;
+  z-index: ${({ theme }: ThemeProps) => theme.tokens.overlayElevation};
+  elevation: ${({ theme }: ThemeProps) => theme.tokens.overlayElevation};
 `;
