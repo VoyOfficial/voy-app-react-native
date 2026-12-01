@@ -1,38 +1,41 @@
-import React from 'react';
 import { FlatList } from 'react-native';
-import { styled } from 'styled-components/native';
+import styled from 'styled-components/native';
+import { ThemeProps } from '../../theme/theme';
+import { formatTextCss } from '../../theme/tokens';
+
+type HeaderWrapperProps = {
+  hasHeader?: boolean;
+};
 
 export const Container = styled.View``;
 
-export const HeaderWrapper = styled.View`
+export const HeaderWrapper = styled.View<HeaderWrapperProps>`
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  margin: 25px 0;
+  margin-top: ${({ theme, hasHeader }: ThemeProps & HeaderWrapperProps) =>
+    hasHeader ? theme.spacings.gap.lg : 0}px;
+  margin-bottom: ${({ theme, hasHeader }: ThemeProps & HeaderWrapperProps) =>
+    hasHeader ? theme.spacings.gap.lg : 0}px;
 `;
 
 export const Title = styled.Text`
-  font-size: 20px;
-  line-height: 25px;
-  font-weight: 500;
-  font-family: 'LexendDeca-Regular';
+  ${formatTextCss('title')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
 `;
 
 export const SeeAllButton = styled.TouchableOpacity``;
 
 export const SeeAll = styled.Text`
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 16.25px;
-  font-family: 'LexendDeca-Regular';
-  color: ${({ theme }) => theme.colors.themeColors.primary.light};
+  ${formatTextCss('actionLink')}
+  color: ${({ theme }: ThemeProps) => theme.colors.themeColors.primary.light};
 `;
 
 const ItemSeparator = styled.View`
-  height: 15px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.listGap}px;
 `;
 
 export const List = styled.FlatList.attrs({
   showsVerticalScrollIndicator: false,
-  ItemSeparatorComponent: () => <ItemSeparator />,
+  ItemSeparatorComponent: ItemSeparator,
 })`` as unknown as typeof FlatList;

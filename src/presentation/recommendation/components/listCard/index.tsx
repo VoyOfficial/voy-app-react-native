@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTheme } from 'styled-components/native';
 import Icon from '../../../assets/fonts/Voy';
 import { RecommendationProps } from '../listRecommendation';
 import {
@@ -42,10 +43,15 @@ const ListCard = ({
   onSaveLocation,
   showMoreDetails,
 }: Props) => {
+  const theme = useTheme();
+  const positiveIconColor = theme.colors.themeColors.icon.positive;
+
   return (
     <Container>
       <ImageButton
         testID={`list_card_${index}_id`}
+        accessibilityRole="button"
+        accessibilityLabel={title}
         onPress={() =>
           showMoreDetails({
             id,
@@ -68,28 +74,49 @@ const ListCard = ({
       <Wrapper>
         <ContentWrapper>
           <WrapperTitle>
-            <Title testID="title_id">{title}</Title>
+            <Title numberOfLines={1} testID="title_id">
+              {title}
+            </Title>
           </WrapperTitle>
           <WrapperLine>
             <IconWrapper>
-              <Icon testID="location_icon_id" name="location" />
+              <Icon
+                testID="location_icon_id"
+                name="location"
+                color={positiveIconColor}
+              />
             </IconWrapper>
-            <Location testID="location_id">{location}</Location>
+            <Location numberOfLines={1} testID="location_id">
+              {location}
+            </Location>
           </WrapperLine>
           <WrapperLine>
             <IconWrapper>
-              <Icon testID="walking_icon_id" name="walking" />
+              <Icon
+                testID="walking_icon_id"
+                name="walking"
+                color={positiveIconColor}
+              />
             </IconWrapper>
             <DistanceOfLocal testID="distance_of_local_id">
               {myDistanceOfLocal}
             </DistanceOfLocal>
             <IconStartWrapper>
-              <Icon color="#FFAB5E" testID="star_icon_id" name="star" />
+              <Icon
+                color={theme.colors.themeColors.icon.star}
+                testID="star_icon_id"
+                name="star"
+              />
             </IconStartWrapper>
             <Rating testID="rating_id">{rating}</Rating>
           </WrapperLine>
         </ContentWrapper>
-        <SaveBtn testID={`save_location_${index}_id`} onPress={onSaveLocation}>
+        <SaveBtn
+          testID={`save_location_${index}_id`}
+          accessibilityRole="button"
+          accessibilityLabel={`Salvar ${title}`}
+          onPress={onSaveLocation}
+        >
           <Save name="save" testID="save_icon_id" />
         </SaveBtn>
       </Wrapper>

@@ -3,6 +3,7 @@ import {
   GallerySummaryImage,
   GallerySummaryImageBackground,
   GallerySummaryImageButton,
+  GallerySummaryImageShadow,
   MostAvailableNumberOfImages,
   WrapperMostAvailableNumberOfImages,
 } from './styles';
@@ -23,12 +24,18 @@ const GallerySummaryImages = ({
         <GallerySummaryImageButton
           key={index}
           testID={`gallery_summary_image_button_${index}_id`}
+          accessibilityRole="button"
+          accessibilityLabel={`Visualizar foto ${index + 1}`}
           onPress={() => press(images[index], false)}
         >
-          <GallerySummaryImage
-            testID={`gallery_summary_image_${index}_id`}
-            source={{ uri: images[index] }}
-          />
+          <GallerySummaryImageShadow
+            testID={`gallery_summary_image_shadow_${index}_id`}
+          >
+            <GallerySummaryImage
+              testID={`gallery_summary_image_${index}_id`}
+              source={{ uri: images[index] }}
+            />
+          </GallerySummaryImageShadow>
         </GallerySummaryImageButton>,
       );
     }
@@ -40,38 +47,48 @@ const GallerySummaryImages = ({
       index === 3 && mostAvailableNumberOfImages > 0;
 
     for (let index = 0; index < 4; index++) {
+      const isOverflowTile = showMostAvailableNumberOfImages(index);
       gallerySummaryImages.push(
         <GallerySummaryImageButton
           key={index}
           testID={`gallery_summary_image_button_${index}_id`}
-          onPress={() =>
-            press(images[index], showMostAvailableNumberOfImages(index))
+          accessibilityRole="button"
+          accessibilityLabel={
+            isOverflowTile
+              ? `Abrir galeria com mais ${
+                  mostAvailableNumberOfImages + 1
+                } fotos`
+              : `Visualizar foto ${index + 1}`
           }
+          onPress={() => press(images[index], isOverflowTile)}
         >
-          {showMostAvailableNumberOfImages(index) && (
-            <>
-              <WrapperMostAvailableNumberOfImages>
-                <MostAvailableNumberOfImages testID="most_available_number_of_images_id">
-                  {`+${mostAvailableNumberOfImages + 1}`}
-                </MostAvailableNumberOfImages>
-              </WrapperMostAvailableNumberOfImages>
-              <GallerySummaryImageBackground
-                testID={`gallery_summary_image_background_${index}_id`}
-              />
-            </>
-          )}
+          <GallerySummaryImageShadow
+            testID={`gallery_summary_image_shadow_${index}_id`}
+          >
+            {isOverflowTile && (
+              <>
+                <WrapperMostAvailableNumberOfImages>
+                  <MostAvailableNumberOfImages testID="most_available_number_of_images_id">
+                    {`+${mostAvailableNumberOfImages + 1}`}
+                  </MostAvailableNumberOfImages>
+                </WrapperMostAvailableNumberOfImages>
+                <GallerySummaryImageBackground
+                  testID={`gallery_summary_image_background_${index}_id`}
+                />
+              </>
+            )}
 
-          <GallerySummaryImage
-            key={index}
-            testID={`gallery_summary_image_${index}_id`}
-            source={{ uri: images[index] }}
-          />
+            <GallerySummaryImage
+              testID={`gallery_summary_image_${index}_id`}
+              source={{ uri: images[index] }}
+            />
+          </GallerySummaryImageShadow>
         </GallerySummaryImageButton>,
       );
     }
   }
 
-  return gallerySummaryImages;
+  return <>{gallerySummaryImages}</>;
 };
 
 export default GallerySummaryImages;

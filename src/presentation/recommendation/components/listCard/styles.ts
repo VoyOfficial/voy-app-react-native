@@ -1,24 +1,31 @@
-import { styled } from 'styled-components/native';
+import styled from 'styled-components/native';
 import Icon from '../../../assets/fonts/Voy';
+import { ThemeProps } from '../../../theme/theme';
+import { formatShadowCss, formatTextCss } from '../../../theme/tokens';
 
 export const Container = styled.View`
-  background-color: ${({ theme }) => theme.colors.appColors.listBackground};
-
-  border-radius: 15px;
-  height: 243px;
-  width: 277px;
-
-  overflow: hidden;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.listBackground};
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.recommendationCardHeight}px;
+  width: ${({ theme }: ThemeProps) => theme.tokens.recommendationCardWidth}px;
+  ${({ theme }: ThemeProps) => formatShadowCss(theme.shadows.card)}
 `;
 
 export const ImageContent = styled.Image`
-  width: 277px;
-  height: 155px;
+  width: ${({ theme }: ThemeProps) => theme.tokens.recommendationCardWidth}px;
+  height: ${({ theme }: ThemeProps) =>
+    theme.tokens.recommendationImageHeight}px;
+  border-top-left-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
+  border-top-right-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
 `;
 
 export const ImageButton = styled.TouchableOpacity``;
 
-export const ContentWrapper = styled.TouchableOpacity``;
+export const ContentWrapper = styled.View`
+  flex: 1;
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
+`;
 
 export const WrapperTitle = styled.View`
   flex-direction: row;
@@ -29,67 +36,59 @@ export const WrapperTitle = styled.View`
 export const WrapperLine = styled.View`
   flex-direction: row;
   align-items: center;
-
-  margin-top: 5px;
+  margin-top: ${({ theme }: ThemeProps) => theme.spacings.gap.xs}px;
 `;
 
-export const Save = styled(Icon).attrs({
-  size: 18,
-  color: '#C5CACC',
+export const Save = styled(Icon).attrs(({ theme }: ThemeProps) => ({
+  size: 19,
+  color: theme.colors.themeColors.icon.muted,
   testID: 'save_icon_id',
-})``;
+}))``;
 
 export const IconWrapper = styled.View`
-  margin-right: 7px;
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
 `;
 
 export const IconStartWrapper = styled.View`
-  margin-left: 7px;
-  margin-right: 7px;
+  margin-left: ${({ theme }: ThemeProps) => theme.spacings.gap.smMd}px;
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
 `;
 
 export const SaveBtn = styled.TouchableOpacity`
-  background-color: #f1f5f6;
-  border-radius: 11px;
-  padding: 7px;
-  height: 33px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surfaceSecondary};
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.iconButton}px;
+  width: ${({ theme }: ThemeProps) => theme.tokens.iconButtonSize}px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.iconButtonSize}px;
+  justify-content: center;
+  align-items: center;
 `;
 
-export const DistanceOfLocal = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-  color: ${({ theme }) => theme.colors.themeColors.primary.textLight};
+const RecommendationMetaText = styled.Text`
+  ${formatTextCss('caption')}
+  color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.primary.textLight};
 `;
+
+export const DistanceOfLocal = styled(RecommendationMetaText)``;
+
+export const Location = styled(RecommendationMetaText)``;
 
 export const Title = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  color: #212121;
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 21.25px;
+  ${formatTextCss('subtitle')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
 `;
 
 export const Rating = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-  color: ${({ theme }) => theme.colors.themeColors.primary.text};
-`;
-
-export const Location = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-  color: ${({ theme }) => theme.colors.themeColors.primary.textLight};
+  ${formatTextCss('caption')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
 `;
 
 export const Wrapper = styled.View`
   flex-direction: row;
   flex: 1;
   justify-content: space-between;
-  padding: 10px;
+  padding-vertical: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.compact}px;
+  padding-horizontal: ${({ theme }: ThemeProps) => theme.spacings.padding.md}px;
 `;

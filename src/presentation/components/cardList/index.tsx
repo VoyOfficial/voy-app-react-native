@@ -38,13 +38,17 @@ const CardList = ({
   showSeeAllButton,
   showMoreDetails,
 }: Props) => {
+  const hasHeader = Boolean(title) || showSeeAllButton;
+
   return (
-    <Container>
-      <HeaderWrapper>
+    <Container testID="card_list_container_id">
+      <HeaderWrapper hasHeader={hasHeader}>
         <Title testID="title_id">{title}</Title>
         {showSeeAllButton && (
           <SeeAllButton
             testID="see_all_button_id"
+            accessibilityRole="button"
+            accessibilityLabel="Ver todos os lugares"
             onPress={() => seeAll(seeAllBy)}
           >
             <SeeAll testID="see_all_id">{'Ver todos'}</SeeAll>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTheme } from 'styled-components/native';
 import Icon from '../../assets/fonts/Voy';
 import { Place } from '../cardList';
 import {
@@ -42,10 +43,15 @@ const ListCard = ({
   favorite,
   showMoreDetails,
 }: Props) => {
+  const theme = useTheme();
+  const positiveIconColor = theme.colors.themeColors.icon.positive;
+
   return (
     <Container>
       <PlaceButtonWithContent
         testID={`list_card_${index}_id`}
+        accessibilityRole="button"
+        accessibilityLabel={title}
         onPress={() =>
           showMoreDetails({
             id,
@@ -63,16 +69,28 @@ const ListCard = ({
           source={{ uri: imageUri }}
         />
         <ContentWrapper>
-          <Title testID={`title_${index}_id`}>{title}</Title>
+          <Title numberOfLines={1} testID={`title_${index}_id`}>
+            {title}
+          </Title>
           <LineWrapper>
             <IconWrapper>
-              <Icon testID="location_icon_id" name="location" />
+              <Icon
+                testID="location_icon_id"
+                name="location"
+                color={positiveIconColor}
+              />
             </IconWrapper>
-            <Location testID={`location_${index}_id`}>{location}</Location>
+            <Location numberOfLines={1} testID={`location_${index}_id`}>
+              {location}
+            </Location>
           </LineWrapper>
           <LineWrapper>
             <IconWrapper>
-              <Icon testID="walking_icon_id" name="walking" />
+              <Icon
+                testID="walking_icon_id"
+                name="walking"
+                color={positiveIconColor}
+              />
             </IconWrapper>
             <DistanceOfLocal testID={`distance_of_local_${index}_id`}>
               {myDistanceOfLocal}
@@ -80,7 +98,11 @@ const ListCard = ({
           </LineWrapper>
           <LineWrapper>
             <IconWrapper>
-              <Icon color="#FFAB5E" testID="star_icon_id" name="star" />
+              <Icon
+                color={theme.colors.themeColors.icon.star}
+                testID="star_icon_id"
+                name="star"
+              />
             </IconWrapper>
             <Rating testID={`rating_${index}_id`}>{rating}</Rating>
             <AmountOfReviews testID={`amount_of_reviews_${index}_id`}>
@@ -90,8 +112,18 @@ const ListCard = ({
         </ContentWrapper>
       </PlaceButtonWithContent>
       <FavoriteWrapper>
-        <FavoriteButton testID={`save_button_${index}_id`} onPress={favorite}>
-          <Icon name="save" testID="save_icon_id" size={19} color="#C5CACC" />
+        <FavoriteButton
+          testID={`save_button_${index}_id`}
+          accessibilityRole="button"
+          accessibilityLabel={`Salvar ${title}`}
+          onPress={favorite}
+        >
+          <Icon
+            name="save"
+            testID="save_icon_id"
+            size={19}
+            color={theme.colors.themeColors.icon.muted}
+          />
         </FavoriteButton>
       </FavoriteWrapper>
     </Container>

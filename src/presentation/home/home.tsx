@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, View } from 'react-native';
+import { useTheme } from 'styled-components/native';
 import { ListRecommendation } from '../recommendation/components';
 import CardList from '../components/cardList';
 import { Origin } from '../placeList/usePlaceList';
@@ -7,6 +7,12 @@ import Icon from '../assets/fonts/Voy';
 import { Error } from '../components';
 import Loading from '../components/loading';
 import { HomeViewModel } from './useHome';
+import {
+  Container,
+  DiscoverSection,
+  SearchButton,
+  SearchHeader,
+} from './styles';
 
 const Home = ({
   onSeeAll,
@@ -19,8 +25,10 @@ const Home = ({
   finding,
   tryGetListAgain,
 }: HomeViewModel) => {
+  const theme = useTheme();
+
   return (
-    <View>
+    <Container testID="home_container_id">
       {finding && <Loading />}
       {error && (
         <Error
@@ -33,33 +41,21 @@ const Home = ({
       )}
       {!error && !finding && (
         <>
-          <View
-            style={{
-              height: 100,
-              width: '100%',
-              justifyContent: 'flex-end',
-              alignItems: 'flex-end',
-              marginBottom: 20,
-            }}
-          >
-            <TouchableOpacity
+          <SearchHeader>
+            <SearchButton
               testID="search_button_id"
-              style={{
-                backgroundColor: '#FFFFFF',
-                paddingVertical: 8,
-                paddingHorizontal: 17,
-                borderRadius: 10,
-              }}
+              accessibilityRole="button"
+              accessibilityLabel="Pesquisar lugares"
               onPress={search}
             >
               <Icon
                 testID="search_id"
                 name="search"
                 size={22.5}
-                color="#B3B3B3"
+                color={theme.colors.themeColors.icon.search}
               />
-            </TouchableOpacity>
-          </View>
+            </SearchButton>
+          </SearchHeader>
           {recommendations.length > 0 && (
             <ListRecommendation
               showMoreDetails={showMoreDetails}
@@ -70,19 +66,21 @@ const Home = ({
             />
           )}
           {placeList.length > 0 && (
-            <CardList
-              showSeeAllButton
-              favorite={favorite}
-              placeList={placeList}
-              seeAll={onSeeAll}
-              title="Descobrir"
-              showMoreDetails={showMoreDetails}
-              seeAllBy={Origin.Places}
-            />
+            <DiscoverSection>
+              <CardList
+                showSeeAllButton
+                favorite={favorite}
+                placeList={placeList}
+                seeAll={onSeeAll}
+                title="Descobrir"
+                showMoreDetails={showMoreDetails}
+                seeAllBy={Origin.Places}
+              />
+            </DiscoverSection>
           )}
         </>
       )}
-    </View>
+    </Container>
   );
 };
 

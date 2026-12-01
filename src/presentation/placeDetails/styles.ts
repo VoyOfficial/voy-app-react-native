@@ -1,97 +1,102 @@
 import styled from 'styled-components/native';
 import { BlurView } from '@react-native-community/blur';
 import Icon from '../assets/fonts/Voy';
+import { ThemeProps } from '../theme/theme';
+import { formatTextCss } from '../theme/tokens';
 
-const Text = styled.Text`
-  font-family: 'LexendDeca-Regular';
+export const Title = styled.Text`
+  ${formatTextCss('display')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
+  margin-top: ${({ theme }: ThemeProps) => theme.spacings.padding.section}px;
+  margin-bottom: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
 `;
 
-export const Title = styled(Text)`
-  font-size: 20px;
-  line-height: 25px;
-  font-weight: 500;
-  margin-top: 22px;
-  margin-bottom: 25px;
+export const Description = styled.Text`
+  ${formatTextCss('captionBody')}
+  color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.primary.textMuted};
+  margin-bottom: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
 `;
 
-export const Description = styled(Text)`
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  color: #b3b3b3;
-  margin-bottom: 18px;
-`;
-
-export const LocationContainer = styled.View`
-  background-color: #f1f5f6;
-  padding: 8px;
-  border-radius: 10px;
-  margin-right: 11px;
+const MetaBadgeContainer = styled.View`
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surfaceSecondary};
+  padding-vertical: ${({ theme }: ThemeProps) => theme.spacings.padding.sm}px;
+  padding-horizontal: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.compact}px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
   flex-direction: row;
   align-items: center;
 `;
 
-export const DistanceOfLocalContainer = styled.View`
-  background-color: #f1f5f6;
-  padding: 8px;
-  border-radius: 10px;
-  flex-direction: row;
-  align-items: center;
+export const LocationContainer = styled(MetaBadgeContainer)`
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.smMd}px;
 `;
 
-export const DistanceOfLocal = styled(Text)`
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16px;
-  color: #b3b3b3;
-  margin-left: 7px;
+export const DistanceOfLocalContainer = styled(MetaBadgeContainer)``;
+
+const MetaBadgeText = styled.Text`
+  ${formatTextCss('caption')}
+  color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.primary.textLight};
+  margin-left: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
 `;
 
-export const Location = styled(Text)`
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16px;
-  color: #b3b3b3;
-  margin-left: 7px;
+export const DistanceOfLocal = styled(MetaBadgeText)``;
+
+export const Location = styled(MetaBadgeText)``;
+
+export const ScreenContainer = styled.View`
+  flex: 1;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surface};
 `;
 
 export const ScrollContainer = styled.ScrollView.attrs({
   showsVerticalScrollIndicator: false,
+  contentContainerStyle: {
+    flexGrow: 1,
+  },
 })`
   flex: 1;
-  background-color: #ffffff;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surface};
 `;
 
 export const ContentContainer = styled.View`
-  padding: 0 26px;
-  flex: 0.6;
+  padding-horizontal: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.detail}px;
+  padding-bottom: ${({ theme }: ThemeProps) => theme.spacings.padding.xl}px;
+  flex: 1;
   z-index: 2;
-  background-color: #ffffff;
-  border-top-left-radius: 24px;
-  border-top-right-radius: 24px;
-  top: -20px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surface};
+  border-top-left-radius: ${({ theme }: ThemeProps) => theme.radii.sheet}px;
+  border-top-right-radius: ${({ theme }: ThemeProps) => theme.radii.sheet}px;
+  top: -${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
 `;
 
 export const DistanceDetailsContainer = styled.View`
   flex-direction: row;
-  padding-bottom: 22px;
+  padding-bottom: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.section}px;
 `;
 
-type Props = {
+type IconProps = {
   name?: string;
 };
 
-export const LocationIcon = styled(Icon).attrs({
-  color: '#212121',
+export const LocationIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
+  color: theme.colors.themeColors.icon.positive,
   name: 'location',
   size: 11,
-})<Props>``;
+}))<IconProps>``;
 
-export const WalkingIcon = styled(Icon).attrs({
-  color: '#212121',
+export const WalkingIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
+  color: theme.colors.themeColors.icon.positive,
   name: 'walking',
   size: 11,
-})<Props>``;
+}))<IconProps>``;
 
 export const BackgroundImage = styled.Image`
   width: 100%;
@@ -99,7 +104,7 @@ export const BackgroundImage = styled.Image`
 `;
 
 export const ImagesWrapper = styled.View`
-  height: 360px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.placeDetailsHeroHeight}px;
   z-index: 1;
   top: 0;
 `;
@@ -109,18 +114,37 @@ export const GallerySummaryImagesWrapper = styled.View`
   position: absolute;
   bottom: 0;
   align-self: center;
-  padding: 15px 10px;
-  margin-bottom: 36px;
+  padding-vertical: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.option}px;
+  padding-horizontal: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.compact}px;
+  margin-bottom: ${({ theme }: ThemeProps) =>
+    theme.tokens.gallerySummaryBottomOffset}px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.overlay}px;
 `;
 
-export const BlurOfGallerySummaryImages = styled(BlurView).attrs({
-  blurType: 'light',
-  blurAmount: 10,
-  reducedTransparencyFallbackColor: 'white',
-})`
+export const GallerySummaryBackdrop = styled.View`
   position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  right: 0;
+  top: 0px;
+  left: 0px;
+  right: 0px;
+  bottom: 0px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.overlay}px;
+  overflow: hidden;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.overlay.preview};
+`;
+
+export const BlurOfGallerySummaryImages = styled(BlurView).attrs(
+  ({ theme }: ThemeProps) => ({
+    blurType: 'light',
+    blurAmount: 10,
+    reducedTransparencyFallbackColor: theme.colors.appColors.surface,
+  }),
+)`
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  bottom: 0px;
+  right: 0px;
 `;

@@ -10,11 +10,13 @@ import {
   DistanceDetailsContainer,
   DistanceOfLocal,
   DistanceOfLocalContainer,
+  GallerySummaryBackdrop,
   GallerySummaryImagesWrapper,
   ImagesWrapper,
   Location,
   LocationContainer,
   LocationIcon,
+  ScreenContainer,
   ScrollContainer,
   Title,
   WalkingIcon,
@@ -69,7 +71,7 @@ const PlaceDetails = ({
   tryGetPlaceDetailsAgain,
 }: PlaceDetailsViewModel) => {
   return (
-    <ScrollContainer>
+    <ScreenContainer testID="place_details_container_id">
       {finding && <Loading />}
       {error && (
         <Error
@@ -82,7 +84,7 @@ const PlaceDetails = ({
       )}
 
       {!error && !finding && (
-        <>
+        <ScrollContainer testID="place_details_scroll_id">
           <ImagesGallery
             images={gallerySummaryImagesToImagesGallery(gallerySummaryImages)}
             isOpen={isOpenImagesGallery}
@@ -91,11 +93,14 @@ const PlaceDetails = ({
           <ImagesWrapper>
             <BackgroundImage
               testID="background_image_id"
+              accessibilityLabel={title}
               source={{ uri: backgroundImage }}
               resizeMode="cover"
             />
-            <GallerySummaryImagesWrapper>
-              <BlurOfGallerySummaryImages style={{ borderRadius: 20 }} />
+            <GallerySummaryImagesWrapper testID="gallery_summary_wrapper_id">
+              <GallerySummaryBackdrop>
+                <BlurOfGallerySummaryImages />
+              </GallerySummaryBackdrop>
               <GallerySummaryImages
                 images={gallerySummaryImages}
                 press={pressSummaryImageFromGallery}
@@ -128,9 +133,9 @@ const PlaceDetails = ({
               fullLocation={fullLocation}
             />
           </ContentContainer>
-        </>
+        </ScrollContainer>
       )}
-    </ScrollContainer>
+    </ScreenContainer>
   );
 };
 

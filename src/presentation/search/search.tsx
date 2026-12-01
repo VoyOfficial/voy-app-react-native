@@ -57,14 +57,20 @@ const Search = ({
   goBack,
 }: SearchViewModel) => {
   return (
-    <Container>
+    <Container testID="search_container_id">
       <HeaderWrapper testID="search_header_id">
-        <BackButton testID="back_button_id" onPress={goBack}>
+        <BackButton
+          testID="back_button_id"
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          onPress={goBack}
+        >
           <BackIcon testID="back_icon_id" name="arrow_left" />
         </BackButton>
         <SearchInputWrapper>
           <SearchInput
             testID="search_input_id"
+            accessibilityLabel="Pesquisar lugares"
             placeholder="Pesquisar lugares..."
             value={searchValue}
             onChangeText={changeSearch}
@@ -75,7 +81,12 @@ const Search = ({
           </SearchIconWrapper>
         </SearchInputWrapper>
         <FilterButtonWrapper>
-          <FilterButton testID="filter_button_id" onPress={filter}>
+          <FilterButton
+            testID="filter_button_id"
+            accessibilityRole="button"
+            accessibilityLabel="Abrir filtros"
+            onPress={filter}
+          >
             <FilterIcon testID="filter_id" name="filter" />
           </FilterButton>
         </FilterButtonWrapper>
