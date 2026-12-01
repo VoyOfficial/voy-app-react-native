@@ -21,3 +21,4 @@ export const themes = {
 };
 
 export type AppThemeShape = typeof lightTheme;
+export type ThemeProps = { theme: AppThemeShape };

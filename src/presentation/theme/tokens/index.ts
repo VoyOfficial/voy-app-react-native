@@ -13,12 +13,12 @@ export type TextStyleToken = {
   fontFamily: string;
   fontSize: number;
   lineHeight: number;
-  fontWeight: string;
 };
 
 export const spacings = {
   gap: {
     xs: 4,
+    thumb: 5,
     sm: 8,
     compact: 10,
     smMd: 12,
@@ -33,10 +33,13 @@ export const spacings = {
   },
   padding: {
     xs: 4,
+    tight: 6,
     sm: 8,
     compact: 10,
     smMd: 12,
+    option: 14,
     md: 16,
+    modalHeader: 18,
     screen: 20,
     section: 22,
     lg: 24,
@@ -96,61 +99,51 @@ export const textVariants = {
     fontFamily: typography.fonts.lexendMedium,
     fontSize: typography.sizes.display,
     lineHeight: typography.lineHeights.display,
-    fontWeight: typography.weights.medium,
   },
   errorTitle: {
     fontFamily: typography.fonts.lexendRegular,
     fontSize: typography.sizes.errorTitle,
     lineHeight: typography.lineHeights.errorTitle,
-    fontWeight: typography.weights.regular,
   },
   title: {
     fontFamily: typography.fonts.lexendMedium,
     fontSize: typography.sizes.title,
     lineHeight: typography.lineHeights.title,
-    fontWeight: typography.weights.medium,
   },
   subtitle: {
     fontFamily: typography.fonts.lexendRegular,
     fontSize: typography.sizes.subtitle,
     lineHeight: typography.lineHeights.subtitle,
-    fontWeight: typography.weights.regular,
   },
   body: {
     fontFamily: typography.fonts.lexendRegular,
     fontSize: typography.sizes.body,
     lineHeight: typography.lineHeights.body,
-    fontWeight: typography.weights.regular,
   },
   bodyMedium: {
     fontFamily: typography.fonts.lexendMedium,
     fontSize: typography.sizes.body,
     lineHeight: typography.lineHeights.body,
-    fontWeight: typography.weights.medium,
   },
   caption: {
     fontFamily: typography.fonts.lexendRegular,
     fontSize: typography.sizes.caption,
     lineHeight: typography.lineHeights.caption,
-    fontWeight: typography.weights.regular,
   },
   captionBody: {
     fontFamily: typography.fonts.lexendRegular,
     fontSize: typography.sizes.caption,
     lineHeight: typography.lineHeights.body,
-    fontWeight: typography.weights.regular,
   },
   actionLink: {
     fontFamily: typography.fonts.lexendMedium,
     fontSize: typography.sizes.caption,
     lineHeight: typography.lineHeights.caption,
-    fontWeight: typography.weights.medium,
   },
   ratingBold: {
     fontFamily: typography.fonts.baiBold,
     fontSize: typography.sizes.caption,
     lineHeight: typography.lineHeights.caption,
-    fontWeight: typography.weights.regular,
   },
 } as const;
 
@@ -162,11 +155,9 @@ export const formatTextCss = (variant: TextVariant): string => {
     font-family: ${style.fontFamily};
     font-size: ${style.fontSize}px;
     line-height: ${style.lineHeight}px;
-    font-weight: ${style.fontWeight};
   `;
 };
 
-// Shadow tokens mapped directly from Figma variables (fileKey: A4xRHE4GG5pQr6FCmp4eby)
 export const shadows: Record<'card' | 'preview' | 'lightObject', ShadowToken> =
   {
     card: {
@@ -212,7 +203,13 @@ export const tokens = {
   iconButtonSize: 33,
   detailIconBoxSize: 30,
   searchInputHeight: 39,
+  homeSearchHeaderHeight: 100,
+  searchHeaderTopOffset: 80,
+  filterModalTopOffset: 120,
   placeDetailsHeroHeight: 386,
+  gallerySummaryBottomOffset: 36,
   galleryThumbWidth: 56,
   galleryThumbHeight: 54,
+  overlayElevation: 10,
+  blockingOverlayElevation: 20,
 };

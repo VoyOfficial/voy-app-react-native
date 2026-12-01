@@ -17,6 +17,7 @@ describe('Presentation: Theme', () => {
   test('should preserve base spacing scale and expose Figma spacing tokens', () => {
     expect(spacings.gap).toMatchObject({
       xs: 4,
+      thumb: 5,
       sm: 8,
       compact: 10,
       smMd: 12,
@@ -31,10 +32,13 @@ describe('Presentation: Theme', () => {
     });
     expect(spacings.padding).toMatchObject({
       xs: 4,
+      tight: 6,
       sm: 8,
       compact: 10,
       smMd: 12,
+      option: 14,
       md: 16,
+      modalHeader: 18,
       screen: 20,
       section: 22,
       lg: 24,
@@ -104,7 +108,7 @@ describe('Presentation: Theme', () => {
     expect(displayCss).toContain('font-family: LexendDeca-Medium;');
     expect(displayCss).toContain('font-size: 25px;');
     expect(displayCss).toContain('line-height: 31px;');
-    expect(displayCss).toContain('font-weight: 500;');
+    expect(displayCss).not.toContain('font-weight:');
   });
 
   test('should provide high-contrast light and dark color palettes including Figma Icon Positive', () => {
@@ -116,6 +120,7 @@ describe('Presentation: Theme', () => {
     expect(darkTheme.colors.themeColors.icon.positive).toBe('#F5F5F5');
     expect(darkTheme.colors.appColors.screenBackground).toBe('#121212');
     expect(darkTheme.colors.appColors.surface).toBe('#1E1E1E');
+    expect(darkTheme.colors.appColors.surfaceSecondary).toBe('#2A2D30');
     expect(darkTheme.colors.appColors.mainText).toBe('#FFFFFF');
     expect(darkTheme.colors.appColors.mainTextContrast).not.toBe('#000000');
 
