@@ -1,30 +1,36 @@
-import { styled } from 'styled-components/native';
+import styled from 'styled-components/native';
+import { AppThemeShape } from '../../theme/theme';
+import { formatShadowCss, formatTextCss } from '../../theme/tokens';
+
+type ThemeProps = { theme: AppThemeShape };
 
 export const Container = styled.View`
-  background-color: ${({ theme }) => theme.colors.appColors.listBackground};
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.listBackground};
   flex-direction: row;
-  border-radius: 15px;
-  height: 115px;
-
-  overflow: hidden;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
+  ${({ theme }: ThemeProps) => formatShadowCss(theme.shadows.card)}
 `;
 
 export const ImagePlace = styled.Image`
-  width: 115px;
-  height: 115px;
+  width: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
+  border-top-left-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
+  border-bottom-left-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
 `;
 
 export const ContentWrapper = styled.View`
-  margin: 12px;
-  justify-content: space-around;
+  flex: 1;
+  padding-vertical: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.compact}px;
+  padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.smMd}px;
+  justify-content: space-between;
 `;
 
 export const Title = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  color: #212121;
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 21.25px;
+  ${formatTextCss('subtitle')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
 `;
 
 export const LineWrapper = styled.View`
@@ -32,50 +38,39 @@ export const LineWrapper = styled.View`
   align-items: center;
 `;
 
-export const Location = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-  color: #aeaeae;
+const MetaCaptionText = styled.Text`
+  ${formatTextCss('caption')}
+  color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.primary.textLight};
 `;
 
-export const DistanceOfLocal = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-  color: #aeaeae;
-`;
+export const Location = styled(MetaCaptionText)``;
+
+export const DistanceOfLocal = styled(MetaCaptionText)``;
+
+export const AmountOfReviews = styled(MetaCaptionText)``;
 
 export const Rating = styled.Text`
-  font-family: 'BaiJamjuree-Bold';
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-  color: #212121;
-`;
-
-export const AmountOfReviews = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-  color: #aeaeae;
+  ${formatTextCss('ratingBold')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
 `;
 
 export const IconWrapper = styled.View`
-  margin-right: 7px;
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
 `;
 
 export const FavoriteButton = styled.TouchableOpacity`
-  background-color: #f1f5f6;
-  padding: 7px;
-  border-radius: 11px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surfaceSecondary};
+  width: ${({ theme }: ThemeProps) => theme.tokens.iconButtonSize}px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.iconButtonSize}px;
+  justify-content: center;
+  align-items: center;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.iconButton}px;
 `;
 
 export const FavoriteWrapper = styled.View`
-  margin: 12px;
+  padding: ${({ theme }: ThemeProps) => theme.spacings.padding.smMd}px;
 `;
 
 export const PlaceButtonWithContent = styled.TouchableOpacity`

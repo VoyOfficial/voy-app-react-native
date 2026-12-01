@@ -1,22 +1,20 @@
 import React from 'react';
-import { ActivityIndicator, Dimensions, View } from 'react-native';
-
-const dimensions = Dimensions.get('screen');
+import { ActivityIndicator } from 'react-native';
+import { useTheme } from 'styled-components/native';
+import { Container } from './styles';
 
 const Loading = () => {
+  const theme = useTheme();
+
   return (
-    <View
-      style={{
-        position: 'absolute',
-        width: dimensions.width,
-        height: dimensions.height,
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: '#F1F5F6',
-      }}
-    >
-      <ActivityIndicator testID="loading_animation_id" size={'large'} />
-    </View>
+    <Container testID="loading_container_id" accessibilityRole="progressbar">
+      <ActivityIndicator
+        testID="loading_animation_id"
+        accessibilityLabel="Carregando"
+        size={'large'}
+        color={theme.colors.themeColors.primary.dark}
+      />
+    </Container>
   );
 };
 
