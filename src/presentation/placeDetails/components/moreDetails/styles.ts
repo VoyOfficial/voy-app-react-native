@@ -1,94 +1,66 @@
 import styled from 'styled-components/native';
 import Icon from '../../../assets/fonts/Voy';
+import { AppThemeShape } from '../../../theme/theme';
+import { formatTextCss } from '../../../theme/tokens';
 
-const Text = styled.Text`
-  font-family: 'LexendDeca-Regular';
-`;
+type ThemeProps = { theme: AppThemeShape };
 
-export const BusinessHoursSummaryContainer = styled.View`
-  margin-top: 18px;
+const DetailRow = styled.View`
+  margin-top: ${({ theme }: ThemeProps) => theme.spacings.gap.compact}px;
   flex-direction: row;
   align-items: center;
 `;
 
-export const BusinessHourIconWrapper = styled.View`
-  width: 30px;
-  height: 30px;
-  background-color: #f1f5f6;
+export const BusinessHoursSummaryContainer = styled(DetailRow)`
+  margin-top: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
+`;
+
+export const FullLocationContainer = styled(DetailRow)``;
+
+export const PhoneContainer = styled(DetailRow)``;
+
+const DetailIconWrapper = styled.View`
+  width: ${({ theme }: ThemeProps) => theme.tokens.detailIconBoxSize}px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.detailIconBoxSize}px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surfaceSecondary};
   justify-content: center;
   align-items: center;
-  border-radius: 10px;
-  margin-right: 7px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.compact}px;
 `;
 
-export const BusinessHours = styled(Text)`
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
+export const BusinessHourIconWrapper = styled(DetailIconWrapper)``;
+
+export const FullLocationIconWrapper = styled(DetailIconWrapper)``;
+
+export const PhoneIconWrapper = styled(DetailIconWrapper)``;
+
+const DetailText = styled.Text`
+  flex: 1;
+  ${formatTextCss('caption')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
 `;
 
-export const FullLocationContainer = styled.View`
-  margin-top: 18px;
-  flex-direction: row;
-  align-items: center;
-`;
+export const BusinessHours = styled(DetailText)``;
 
-export const FullLocationIconWrapper = styled.View`
-  width: 30px;
-  height: 30px;
-  background-color: #f1f5f6;
-  justify-content: center;
-  align-items: center;
-  border-radius: 10px;
-  margin-right: 7px;
-`;
+export const FullLocation = styled(DetailText)``;
 
-export const FullLocation = styled(Text)`
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-`;
+export const Phone = styled(DetailText)``;
 
-export const PhoneContainer = styled.View`
-  margin-top: 18px;
-  flex-direction: row;
-  align-items: center;
-`;
-
-export const PhoneIconWrapper = styled.View`
-  width: 30px;
-  height: 30px;
-  background-color: #f1f5f6;
-  justify-content: center;
-  align-items: center;
-  border-radius: 10px;
-  margin-right: 7px;
-`;
-
-export const Phone = styled(Text)`
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16.25px;
-`;
-
-type Props = {
+type IconProps = {
   name?: string;
 };
 
-export const ClockOutlineIcon = styled(Icon).attrs({
-  color: '#000000',
-  name: 'clock_outline',
-  size: 16,
-})<Props>``;
+const createOutlineIcon = (iconName: string) =>
+  styled(Icon).attrs(({ theme }: ThemeProps) => ({
+    color: theme.colors.themeColors.icon.positive,
+    name: iconName,
+    size: 16,
+  }))<IconProps>``;
 
-export const LocationOutlineIcon = styled(Icon).attrs({
-  color: '#000000',
-  name: 'location_outline',
-  size: 16,
-})<Props>``;
+export const ClockOutlineIcon = createOutlineIcon('clock_outline');
 
-export const PhoneOutlineIcon = styled(Icon).attrs({
-  color: '#000000',
-  name: 'phone_outline',
-  size: 16,
-})<Props>``;
+export const LocationOutlineIcon = createOutlineIcon('location_outline');
+
+export const PhoneOutlineIcon = createOutlineIcon('phone_outline');

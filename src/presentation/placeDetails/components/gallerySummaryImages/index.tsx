@@ -23,6 +23,8 @@ const GallerySummaryImages = ({
         <GallerySummaryImageButton
           key={index}
           testID={`gallery_summary_image_button_${index}_id`}
+          accessibilityRole="button"
+          accessibilityLabel={`Visualizar foto ${index + 1}`}
           onPress={() => press(images[index], false)}
         >
           <GallerySummaryImage
@@ -40,15 +42,22 @@ const GallerySummaryImages = ({
       index === 3 && mostAvailableNumberOfImages > 0;
 
     for (let index = 0; index < 4; index++) {
+      const isOverflowTile = showMostAvailableNumberOfImages(index);
       gallerySummaryImages.push(
         <GallerySummaryImageButton
           key={index}
           testID={`gallery_summary_image_button_${index}_id`}
-          onPress={() =>
-            press(images[index], showMostAvailableNumberOfImages(index))
+          accessibilityRole="button"
+          accessibilityLabel={
+            isOverflowTile
+              ? `Abrir galeria com mais ${
+                  mostAvailableNumberOfImages + 1
+                } fotos`
+              : `Visualizar foto ${index + 1}`
           }
+          onPress={() => press(images[index], isOverflowTile)}
         >
-          {showMostAvailableNumberOfImages(index) && (
+          {isOverflowTile && (
             <>
               <WrapperMostAvailableNumberOfImages>
                 <MostAvailableNumberOfImages testID="most_available_number_of_images_id">
@@ -62,7 +71,6 @@ const GallerySummaryImages = ({
           )}
 
           <GallerySummaryImage
-            key={index}
             testID={`gallery_summary_image_${index}_id`}
             source={{ uri: images[index] }}
           />
@@ -71,7 +79,7 @@ const GallerySummaryImages = ({
     }
   }
 
-  return gallerySummaryImages;
+  return <>{gallerySummaryImages}</>;
 };
 
 export default GallerySummaryImages;

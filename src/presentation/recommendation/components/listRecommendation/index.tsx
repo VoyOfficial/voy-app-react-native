@@ -35,10 +35,15 @@ const ListRecommendation = ({
   handleSaveLocation,
 }: Props) => {
   return (
-    <Container>
+    <Container testID="recommendation_container_id">
       <Wrapper>
         <Title>Recomendações</Title>
-        <Button onPress={() => onSeeAll(seeAllBy)} testID="onpress-see-all">
+        <Button
+          onPress={() => onSeeAll(seeAllBy)}
+          testID="onpress-see-all"
+          accessibilityRole="button"
+          accessibilityLabel="Ver todas as recomendações"
+        >
           <TextButton>Ver todos</TextButton>
         </Button>
       </Wrapper>

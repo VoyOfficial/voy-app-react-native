@@ -1,10 +1,14 @@
 import styled from 'styled-components/native';
 import { AppThemeShape } from '../theme/theme';
+import { formatShadowCss } from '../theme/tokens';
 import Icon from '../assets/fonts/Voy';
 
 type ThemeProps = { theme: AppThemeShape };
 
 export const Container = styled.View`
+  flex: 1;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.screenBackground};
   padding-top: 80px;
 `;
 
@@ -13,39 +17,50 @@ export const HeaderWrapper = styled.View`
   width: 100%;
   justify-content: center;
   align-items: center;
-  padding: 0 20px;
+  padding-horizontal: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.screen}px;
 `;
 
 export const BackButton = styled.TouchableOpacity`
-  padding-right: 16px;
+  padding-right: ${({ theme }: ThemeProps) => theme.spacings.padding.md}px;
 `;
 
-export const BackIcon = styled(Icon).attrs({
+export const BackIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
   size: 24,
-  color: '#212121',
-})``;
+  color: theme.colors.themeColors.icon.positive,
+}))``;
 
 export const FilterButtonWrapper = styled.View`
-  padding-left: 16px;
+  padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.md}px;
 `;
 
 export const FilterButton = styled.TouchableOpacity``;
 
-export const FilterIcon = styled(Icon).attrs({
+export const FilterIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
   size: 22.5,
-  color: '#212121',
-})``;
+  color: theme.colors.themeColors.icon.positive,
+}))``;
 
 export const SearchInputWrapper = styled.View`
   flex: 1;
 `;
 
-export const SearchInput = styled.TextInput`
+export const SearchInput = styled.TextInput.attrs(({ theme }: ThemeProps) => ({
+  placeholderTextColor: theme.colors.themeColors.primary.textLight,
+}))`
   background-color: ${({ theme }: ThemeProps) =>
-    theme.colors.themeColors.neutral['100']};
-  padding: 11px 0px;
-  padding-left: 16px;
-  border-radius: 13px;
+    theme.colors.appColors.surface};
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
+  font-family: ${({ theme }: ThemeProps) =>
+    theme.typography.fonts.lexendRegular};
+  font-size: ${({ theme }: ThemeProps) => theme.typography.sizes.caption}px;
+  min-height: ${({ theme }: ThemeProps) => theme.tokens.searchInputHeight}px;
+  padding-vertical: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.compact}px;
+  padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.md}px;
+  padding-right: ${({ theme }: ThemeProps) => theme.spacings.padding.xxl}px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.input}px;
+  ${({ theme }: ThemeProps) => formatShadowCss(theme.shadows.card)}
 `;
 
 export const SearchIconWrapper = styled.View`
@@ -55,23 +70,26 @@ export const SearchIconWrapper = styled.View`
   bottom: 0px;
   justify-content: center;
   align-items: center;
-  padding-right: 8.5px;
+  padding-right: ${({ theme }: ThemeProps) => theme.spacings.padding.compact}px;
 `;
 
-export const SearchIcon = styled(Icon).attrs({
+export const SearchIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
   size: 22.5,
-  color: '#B3B3B3',
-})``;
+  color: theme.colors.themeColors.icon.search,
+}))``;
 
 export const CardListWrapper = styled.View`
-  margin-horizontal: 20px;
+  flex: 1;
+  margin-horizontal: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
+  margin-top: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
 `;
 
 export const FilterModalWrapper = styled.View`
-  margin: 0px 20px;
-  margin-top: 20px;
+  margin-horizontal: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
+  margin-top: ${({ theme }: ThemeProps) => theme.spacings.gap.screen}px;
   position: absolute;
   top: 120px;
   left: 0;
   right: 0;
+  z-index: 10;
 `;

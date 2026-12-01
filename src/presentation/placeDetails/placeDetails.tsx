@@ -69,7 +69,7 @@ const PlaceDetails = ({
   tryGetPlaceDetailsAgain,
 }: PlaceDetailsViewModel) => {
   return (
-    <ScrollContainer>
+    <ScrollContainer testID="place_details_container_id">
       {finding && <Loading />}
       {error && (
         <Error
@@ -91,11 +91,12 @@ const PlaceDetails = ({
           <ImagesWrapper>
             <BackgroundImage
               testID="background_image_id"
+              accessibilityLabel={title}
               source={{ uri: backgroundImage }}
               resizeMode="cover"
             />
-            <GallerySummaryImagesWrapper>
-              <BlurOfGallerySummaryImages style={{ borderRadius: 20 }} />
+            <GallerySummaryImagesWrapper testID="gallery_summary_wrapper_id">
+              <BlurOfGallerySummaryImages />
               <GallerySummaryImages
                 images={gallerySummaryImages}
                 press={pressSummaryImageFromGallery}

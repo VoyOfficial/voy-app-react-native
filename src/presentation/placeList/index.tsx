@@ -1,11 +1,11 @@
 import React from 'react';
-import styled from 'styled-components/native';
 import CardList from '../components/cardList';
 import { PlaceListViewModel } from './usePlaceList';
+import { Wrapper } from './styles';
 
 const PlaceList = ({ list, favorite, showMoreDetails }: PlaceListViewModel) => {
   return (
-    <Wrapper>
+    <Wrapper testID="place_list_screen_id">
       <CardList
         title={''}
         showSeeAllButton={false}
@@ -18,9 +18,5 @@ const PlaceList = ({ list, favorite, showMoreDetails }: PlaceListViewModel) => {
     </Wrapper>
   );
 };
-
-const Wrapper = styled.View`
-  margin: 40px 20px 0 20px;
-`;
 
 export default PlaceList;

@@ -1,24 +1,25 @@
 import styled from 'styled-components/native';
 import { AppThemeShape } from '../../theme/theme';
+import { formatShadowCss, formatTextCss } from '../../theme/tokens';
 import Icon from '../../assets/fonts/Voy';
 
 type ThemeProps = { theme: AppThemeShape };
 
 export const OptionButton = styled.TouchableOpacity`
-  padding: 14px 0px;
+  padding-vertical: 14px;
   border-bottom-width: 1px;
-  border-color: #e6e6e6;
+  border-color: ${({ theme }: ThemeProps) => theme.colors.appColors.border};
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  margin-left: 42px;
-  margin-right: 23px;
+  margin-left: ${({ theme }: ThemeProps) => theme.spacings.padding.xxl}px;
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.padding.lg}px;
 `;
 
 export const OptionLabel = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  color: #aeaeae;
-  font-size: 15px;
+  ${formatTextCss('body')}
+  color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.primary.textLight};
 `;
 
 type OptionSelectionIconProps = {
@@ -29,69 +30,68 @@ export const OptionSelectionIcon = styled.View<OptionSelectionIconProps>`
   width: 12px;
   height: 12px;
   border-width: 1px;
-  border-radius: 6px;
-  border-color: ${(props: OptionSelectionIconProps) =>
-    props.selected ? '#5742E0' : '#C5CACC'};
-  background-color: ${(props: OptionSelectionIconProps) =>
-    props.selected ? '#5742E0' : '#FFFFFF'};
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.xs}px;
+  border-color: ${({
+    selected,
+    theme,
+  }: ThemeProps & OptionSelectionIconProps) =>
+    selected
+      ? theme.colors.themeColors.primary.light
+      : theme.colors.themeColors.icon.muted};
+  background-color: ${({
+    selected,
+    theme,
+  }: ThemeProps & OptionSelectionIconProps) =>
+    selected
+      ? theme.colors.themeColors.primary.light
+      : theme.colors.appColors.surface};
 `;
 
 export const Container = styled.View`
-  background-color: #ffffff;
-  border-radius: 10px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surface};
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
+  ${({ theme }: ThemeProps) => formatShadowCss(theme.shadows.card)}
 `;
 
-export const OrderByButton = styled.TouchableOpacity`
+const SectionToggleButton = styled.TouchableOpacity`
   flex-direction: row;
-  padding: 19px 0px;
+  padding-vertical: 18px;
   border-bottom-width: 1px;
-  border-color: ${({ theme }: ThemeProps) =>
-    theme.colors.themeColors.neutral['70']};
-  padding-left: 22px;
-  padding-right: 16px;
+  border-color: ${({ theme }: ThemeProps) => theme.colors.appColors.border};
+  padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.section}px;
+  padding-right: ${({ theme }: ThemeProps) => theme.spacings.padding.md}px;
   justify-content: space-between;
   align-items: center;
 `;
+
+export const OrderByButton = styled(SectionToggleButton)``;
+
+export const FilterByButton = styled(SectionToggleButton)``;
 
 export const OrderByLabelWrapper = styled.View`
   flex-direction: row;
 `;
 
-export const OrderByLabel = styled.Text`
-  color: ${({ theme }: ThemeProps) => theme.colors.themeColors.primary.text};
-  font-size: 15px;
-  font-family: 'LexendDeca-Regular';
+const SectionLabel = styled.Text`
+  ${formatTextCss('body')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
 `;
+
+export const OrderByLabel = styled(SectionLabel)``;
+
+export const FilterByLabel = styled(SectionLabel)``;
 
 export const OrderBySelected = styled.Text`
+  ${formatTextCss('body')}
   color: ${({ theme }: ThemeProps) => theme.colors.themeColors.primary.dark};
-  font-size: 15px;
-  font-family: 'LexendDeca-Regular';
 `;
 
-export const ArrowIcon = styled(Icon).attrs({
+export const ArrowIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
   size: 24,
-  color: '#212121',
-})``;
+  color: theme.colors.themeColors.icon.positive,
+}))``;
 
 export const OrderOptionsWrapper = styled.View``;
-
-export const FilterByButton = styled.TouchableOpacity`
-  padding: 19px 0px;
-  border-bottom-width: 1px;
-  border-color: ${({ theme }: ThemeProps) =>
-    theme.colors.themeColors.neutral['70']};
-  padding-left: 22px;
-  padding-right: 16px;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-`;
-
-export const FilterByLabel = styled.Text`
-  font-family: 'LexendDeca-Regular';
-  color: #212121;
-  font-size: 15px;
-`;
 
 export const FilterOptionsWrapper = styled.View``;

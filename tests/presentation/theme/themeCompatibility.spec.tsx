@@ -1,0 +1,214 @@
+import React from 'react';
+import { Provider } from 'mobx-react';
+import { Home } from '../../../src/presentation/home';
+import PlaceList from '../../../src/presentation/placeList';
+import PlaceDetails from '../../../src/presentation/placeDetails/placeDetails';
+import { Search } from '../../../src/presentation/search';
+import Filter from '../../../src/presentation/search/model/Filter';
+import { Error } from '../../../src/presentation/components';
+import { darkTheme, lightTheme } from '../../../src/presentation/theme/theme';
+import placeListFactory from '../helpers/placeListFactory';
+import { recommendationModelFactory } from '../helpers/recommendationModelFactory';
+import { renderWithTheme } from '../helpers/renderWithTheme';
+
+const extractStyle = (style: unknown): Record<string, unknown> => {
+  if (Array.isArray(style)) {
+    return Object.assign({}, ...style.map((item) => extractStyle(item)));
+  }
+  if (style && typeof style === 'object') {
+    return style as Record<string, unknown>;
+  }
+  return {};
+};
+
+describe('Presentation: Light and Dark Theme Compatibility', () => {
+  const themeCases = [
+    { name: 'light', theme: lightTheme },
+    { name: 'dark', theme: darkTheme },
+  ];
+
+  test.each(themeCases)(
+    'should apply $name theme tokens to Home screen',
+    ({ theme }) => {
+      const { getByTestId } = renderWithTheme(
+        <Home
+          recommendations={[recommendationModelFactory()]}
+          placeList={placeListFactory(2)}
+          onSeeAll={() => {}}
+          favorite={() => {}}
+          showMoreDetails={() => {}}
+          search={() => {}}
+          error={false}
+          finding={false}
+          tryGetListAgain={async () => {}}
+        />,
+        { theme },
+      );
+
+      const containerStyle = extractStyle(
+        getByTestId('home_container_id').props.style,
+      );
+      const searchButtonStyle = extractStyle(
+        getByTestId('search_button_id').props.style,
+      );
+
+      expect(containerStyle.backgroundColor).toEqual(
+        theme.colors.appColors.screenBackground,
+      );
+      expect(searchButtonStyle.backgroundColor).toEqual(
+        theme.colors.appColors.surface,
+      );
+      expect(searchButtonStyle.borderTopLeftRadius).toEqual(theme.radii.sm);
+      expect(getByTestId('search_button_id').props.accessibilityRole).toEqual(
+        'button',
+      );
+    },
+  );
+
+  test.each(themeCases)(
+    'should apply $name theme tokens to PlaceList screen',
+    ({ theme }) => {
+      const { getByTestId } = renderWithTheme(
+        <PlaceList
+          list={placeListFactory(2)}
+          favorite={() => {}}
+          showMoreDetails={() => {}}
+        />,
+        { theme },
+      );
+
+      const wrapperStyle = extractStyle(
+        getByTestId('place_list_screen_id').props.style,
+      );
+
+      expect(wrapperStyle.backgroundColor).toEqual(
+        theme.colors.appColors.screenBackground,
+      );
+      expect(wrapperStyle.paddingHorizontal).toEqual(
+        theme.spacings.padding.screen,
+      );
+    },
+  );
+
+  test.each(themeCases)(
+    'should apply $name theme tokens and Figma typography to PlaceDetails screen',
+    ({ theme }) => {
+      const { getByTestId } = renderWithTheme(
+        <PlaceDetails
+          title="Lago Negro"
+          description="Passeio ao ar livre"
+          location="Gramado - RS"
+          myDistanceOfLocal="a 798m"
+          amountOfReviews="14.003 avaliações"
+          rating="4.9/5"
+          businessHoursSummary="Diariamente"
+          fullLocation="R. A. J. Renner"
+          contact="(54) 3295-2195"
+          photoOfReviewProfiles={['https://example.com/avatar.jpg']}
+          backgroundImage="https://example.com/bg.jpg"
+          gallerySummaryImages={[
+            'https://example.com/1.jpg',
+            'https://example.com/2.jpg',
+          ]}
+          isOpenImagesGallery={false}
+          error={false}
+          finding={false}
+          pressSummaryImageFromGallery={() => {}}
+          closeImagesGallery={() => {}}
+          tryGetPlaceDetailsAgain={async () => {}}
+        />,
+        { theme },
+      );
+
+      const containerStyle = extractStyle(
+        getByTestId('place_details_container_id').props.style,
+      );
+      const titleStyle = extractStyle(getByTestId('title_id').props.style);
+      const locationIconStyle = extractStyle(
+        getByTestId('location_icon_id').props.style,
+      );
+
+      expect(containerStyle.backgroundColor).toEqual(
+        theme.colors.appColors.surface,
+      );
+      expect(titleStyle.color).toEqual(theme.colors.appColors.mainText);
+      expect(titleStyle.fontSize).toEqual(theme.typography.sizes.display);
+      expect(locationIconStyle.color).toEqual(
+        theme.colors.themeColors.icon.positive,
+      );
+    },
+  );
+
+  test.each(themeCases)(
+    'should apply $name theme tokens to Search and FilterModal',
+    ({ theme }) => {
+      const { getByTestId } = renderWithTheme(
+        <Provider {...{ filter: new Filter() }}>
+          <Search
+            searchValue="cafe"
+            placeList={placeListFactory(1)}
+            changeSearch={() => {}}
+            searchTo={async () => {}}
+            filter={() => {}}
+            showFilterOptions
+            showMoreDetails={() => {}}
+            goBack={() => {}}
+          />
+        </Provider>,
+        { theme },
+      );
+
+      const containerStyle = extractStyle(
+        getByTestId('search_container_id').props.style,
+      );
+      const modalStyle = extractStyle(
+        getByTestId('filter_modal_id').props.style,
+      );
+      const backIconStyle = extractStyle(
+        getByTestId('back_icon_id').props.style,
+      );
+
+      expect(containerStyle.backgroundColor).toEqual(
+        theme.colors.appColors.screenBackground,
+      );
+      expect(modalStyle.backgroundColor).toEqual(
+        theme.colors.appColors.surface,
+      );
+      expect(modalStyle.borderTopLeftRadius).toEqual(theme.radii.sm);
+      expect(backIconStyle.color).toEqual(
+        theme.colors.themeColors.icon.positive,
+      );
+    },
+  );
+
+  test.each(themeCases)(
+    'should apply $name theme tokens to Error component',
+    ({ theme }) => {
+      const { getByTestId } = renderWithTheme(
+        <Error
+          content={{ title: 'Erro', message: 'Algo deu errado' }}
+          tryAgain={() => {}}
+        />,
+        { theme },
+      );
+
+      const containerStyle = extractStyle(
+        getByTestId('error_container_id').props.style,
+      );
+      const retryStyle = extractStyle(
+        getByTestId('button_try_again_id').props.style,
+      );
+      const sadIconStyle = extractStyle(getByTestId('sad_icon_id').props.style);
+
+      expect(containerStyle.backgroundColor).toEqual(
+        theme.colors.appColors.screenBackground,
+      );
+      expect(retryStyle.backgroundColor).toEqual(
+        theme.colors.themeColors.primary.dark,
+      );
+      expect(sadIconStyle.color).toEqual(
+        theme.colors.themeColors.icon.positive,
+      );
+    },
+  );
+});

@@ -91,6 +91,8 @@ const Options = ({
       <OptionButton
         key={option.id}
         testID={`${type}_button_${option.id}_id`}
+        accessibilityRole="button"
+        accessibilityState={{ selected: Boolean(option.selected) }}
         onPress={() => {
           if (option.selected && deselect) {
             deselect(option);
@@ -125,6 +127,8 @@ export const FilterModal = ({
     <Container testID="filter_modal_id">
       <OrderByButton
         testID="order_by_button_id"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showOrderList }}
         onPress={changeShowOfOrderList}
       >
         <OrderByLabelWrapper>
@@ -153,6 +157,8 @@ export const FilterModal = ({
       )}
       <FilterByButton
         testID="filter_by_button_id"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showFilterList }}
         onPress={changeShowOfFilterList}
       >
         <FilterByLabel testID="label_filter_by_id">
@@ -179,6 +185,16 @@ export const FilterModal = ({
   );
 };
 
+const normalizeFilterOption = (option: {
+  id: number;
+  label: string;
+  selected?: boolean;
+}) => ({
+  id: option.id,
+  label: option.label,
+  selected: Boolean(option.selected),
+});
+
 export const useFilterModalFactory = ({ filter }: { filter: Filter }) => {
   const [showOrderList, setShowOrderList] = useState(false);
   const [showFilterList, setShowFilterList] = useState(false);
@@ -199,28 +215,10 @@ export const useFilterModalFactory = ({ filter }: { filter: Filter }) => {
     label: string;
     selected?: boolean;
   }) => {
-    let auxOption: { id: number; label: string; selected: boolean } = {
-      id: 0,
-      label: '',
-      selected: false,
-    };
-
-    if (option.selected) {
-      auxOption = {
-        id: option.id,
-        label: option.label,
-        selected: option.selected,
-      };
-    } else {
-      auxOption = {
-        id: option.id,
-        label: option.label,
-        selected: false,
-      };
-    }
-
-    const optionsUpdated = filter.selectFilter(auxOption, options);
-
+    const optionsUpdated = filter.selectFilter(
+      normalizeFilterOption(option),
+      options,
+    );
     setOptions(optionsUpdated);
   };
 
@@ -229,28 +227,10 @@ export const useFilterModalFactory = ({ filter }: { filter: Filter }) => {
     label: string;
     selected?: boolean;
   }) => {
-    let auxOption: { id: number; label: string; selected: boolean } = {
-      id: 0,
-      label: '',
-      selected: false,
-    };
-
-    if (option.selected) {
-      auxOption = {
-        id: option.id,
-        label: option.label,
-        selected: option.selected,
-      };
-    } else {
-      auxOption = {
-        id: option.id,
-        label: option.label,
-        selected: false,
-      };
-    }
-
-    const optionsUpdated = filter.deselectFilter(auxOption, options);
-
+    const optionsUpdated = filter.deselectFilter(
+      normalizeFilterOption(option),
+      options,
+    );
     setOptions(optionsUpdated);
   };
 
@@ -282,7 +262,7 @@ const FilterModalFactory = ({ filter }: { filter?: Filter }) => {
     showFilterList,
     showOrderList,
     options,
-  } = useFilterModalFactory({ filter: filter! });
+  } = useFilterModalFactory({ filter: filter ?? new Filter() });
 
   return (
     <FilterModal

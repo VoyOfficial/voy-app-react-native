@@ -4,11 +4,15 @@ import HomeFactory from '../../factories/presentation/homeFactory';
 import { Routes } from '../routes';
 import PlaceDetailsFactory from '../../factories/presentation/placeDetailsFactory';
 import Icon from '../../../presentation/assets/fonts/Voy';
+import { AppThemeShape } from '../../../presentation/theme/theme';
+import { formatShadowCss } from '../../../presentation/theme/tokens';
 import Actions from '../Actions';
 import { navigator } from '../index';
 import PlaceListFactory from '../../factories/presentation/placeListFactory';
 import SearchFactory from '../../../../src/main/factories/presentation/searchFactory';
 import { Stack } from './stackNavigation';
+
+type ThemeProps = { theme: AppThemeShape };
 
 const getScreensStack = () => {
   return (
@@ -20,9 +24,12 @@ const getScreensStack = () => {
         options={{
           headerLeft: () => (
             <HeaderLeftButtonWithBackgroundWhite
+              testID="header_back_button_id"
+              accessibilityRole="button"
+              accessibilityLabel="Voltar"
               onPress={new Actions(navigator).goBack}
             >
-              <Icon name="arrow_left" size={32} />
+              <BackHeaderIcon name="arrow_left" size={32} />
             </HeaderLeftButtonWithBackgroundWhite>
           ),
           headerTransparent: true,
@@ -37,8 +44,13 @@ const getScreensStack = () => {
       <Stack.Screen
         options={{
           headerLeft: () => (
-            <HeaderLeftButtonBack onPress={new Actions(navigator).goBack}>
-              <Icon name="arrow_left" size={32} />
+            <HeaderLeftButtonBack
+              testID="header_back_button_id"
+              accessibilityRole="button"
+              accessibilityLabel="Voltar"
+              onPress={new Actions(navigator).goBack}
+            >
+              <BackHeaderIcon name="arrow_left" size={32} />
             </HeaderLeftButtonBack>
           ),
           headerTransparent: true,
@@ -66,21 +78,27 @@ const getScreensStack = () => {
   );
 };
 
+const BackHeaderIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
+  color: theme.colors.themeColors.icon.positive,
+}))``;
+
 const HeaderLeftButtonBack = styled.TouchableOpacity`
   justify-content: center;
   align-items: center;
-  margin-bottom: 8px;
-  margin-left: -16px;
-  padding-left: 8px;
+  margin-bottom: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
+  margin-left: -${({ theme }: ThemeProps) => theme.spacings.padding.md}px;
+  padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.sm}px;
   padding-top: 6px;
   padding-bottom: 6px;
   padding-right: 6px;
 `;
 
 const HeaderLeftButtonWithBackgroundWhite = styled(HeaderLeftButtonBack)`
-  background-color: #ffffff;
-  border-top-right-radius: 10px;
-  border-bottom-right-radius: 10px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surface};
+  border-top-right-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
+  border-bottom-right-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
+  ${({ theme }: ThemeProps) => formatShadowCss(theme.shadows.card)}
 `;
 
 export default getScreensStack;
