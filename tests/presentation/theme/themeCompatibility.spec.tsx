@@ -153,8 +153,47 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
         theme.shadows.preview.opacity,
       );
       expect(thumbImageStyle.elevation).toBeUndefined();
+      expect(containerStyle.flexGrow).toEqual(1);
     },
   );
+
+  test('should keep PlaceDetails root container flexed when showing loading or error overlays', () => {
+    const baseProps = {
+      title: '',
+      description: '',
+      location: '',
+      myDistanceOfLocal: '',
+      amountOfReviews: '',
+      rating: '',
+      businessHoursSummary: '',
+      fullLocation: '',
+      contact: '',
+      photoOfReviewProfiles: [],
+      backgroundImage: '',
+      gallerySummaryImages: [],
+      isOpenImagesGallery: false,
+      pressSummaryImageFromGallery: () => {},
+      closeImagesGallery: () => {},
+      tryGetPlaceDetailsAgain: async () => {},
+    };
+
+    const loadingScreen = renderWithTheme(
+      <PlaceDetails {...baseProps} finding error={false} />,
+    );
+    expect(loadingScreen.queryByTestId('place_details_scroll_id')).toBeNull();
+    expect(
+      extractStyle(
+        loadingScreen.getByTestId('place_details_container_id').props.style,
+      ).flexGrow,
+    ).toEqual(1);
+    expect(loadingScreen.getByTestId('loading_container_id')).toBeTruthy();
+
+    const errorScreen = renderWithTheme(
+      <PlaceDetails {...baseProps} finding={false} error />,
+    );
+    expect(errorScreen.queryByTestId('place_details_scroll_id')).toBeNull();
+    expect(errorScreen.getByTestId('error_container_id')).toBeTruthy();
+  });
 
   test.each(themeCases)(
     'should apply $name theme tokens and elevate FilterModal above cards in Search',

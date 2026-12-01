@@ -16,6 +16,7 @@ import {
   Location,
   LocationContainer,
   LocationIcon,
+  ScreenContainer,
   ScrollContainer,
   Title,
   WalkingIcon,
@@ -70,7 +71,7 @@ const PlaceDetails = ({
   tryGetPlaceDetailsAgain,
 }: PlaceDetailsViewModel) => {
   return (
-    <ScrollContainer testID="place_details_container_id">
+    <ScreenContainer testID="place_details_container_id">
       {finding && <Loading />}
       {error && (
         <Error
@@ -83,7 +84,7 @@ const PlaceDetails = ({
       )}
 
       {!error && !finding && (
-        <>
+        <ScrollContainer testID="place_details_scroll_id">
           <ImagesGallery
             images={gallerySummaryImagesToImagesGallery(gallerySummaryImages)}
             isOpen={isOpenImagesGallery}
@@ -132,9 +133,9 @@ const PlaceDetails = ({
               fullLocation={fullLocation}
             />
           </ContentContainer>
-        </>
+        </ScrollContainer>
       )}
-    </ScrollContainer>
+    </ScreenContainer>
   );
 };
 

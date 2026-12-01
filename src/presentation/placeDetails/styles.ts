@@ -46,8 +46,17 @@ export const DistanceOfLocal = styled(MetaBadgeText)``;
 
 export const Location = styled(MetaBadgeText)``;
 
+export const ScreenContainer = styled.View`
+  flex: 1;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surface};
+`;
+
 export const ScrollContainer = styled.ScrollView.attrs({
   showsVerticalScrollIndicator: false,
+  contentContainerStyle: {
+    flexGrow: 1,
+  },
 })`
   flex: 1;
   background-color: ${({ theme }: ThemeProps) =>
