@@ -17,11 +17,14 @@ export const ReviewContainer = styled.View`
 export const AmountOfReviewsContainer = styled.View`
   flex-direction: row;
   align-items: center;
+  flex-shrink: 1;
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
 `;
 
 export const ProfileOfReviewProfilesWrapper = styled.View`
   flex-direction: row;
-  margin-right: -11px;
+  align-items: center;
+  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.smMd}px;
 `;
 
 export const ProfileImage = styled.Image`
@@ -36,11 +39,13 @@ export const AmountOfReviews = styled.Text`
   ${formatTextCss('caption')}
   color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
   text-decoration-line: underline;
+  flex-shrink: 1;
 `;
 
 export const RatingContainer = styled.View`
   flex-direction: row;
   align-items: center;
+  flex-shrink: 0;
 `;
 
 type IconProps = {

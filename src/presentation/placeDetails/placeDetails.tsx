@@ -111,13 +111,26 @@ const PlaceDetails = ({
             <Title testID="title_id">{title}</Title>
             <Description testID="description_id">{description}</Description>
             <DistanceDetailsContainer>
-              <LocationContainer>
+              <LocationContainer
+                testID="location_chip_id"
+                accessibilityRole="text"
+                accessibilityLabel={`Localização ${location}`}
+              >
                 <LocationIcon testID="location_icon_id" />
-                <Location testID="location_id">{location}</Location>
+                <Location numberOfLines={1} testID="location_id">
+                  {location}
+                </Location>
               </LocationContainer>
-              <DistanceOfLocalContainer>
+              <DistanceOfLocalContainer
+                testID="distance_chip_id"
+                accessibilityRole="text"
+                accessibilityLabel={`Distância ${myDistanceOfLocal}`}
+              >
                 <WalkingIcon testID="walking_icon_id" />
-                <DistanceOfLocal testID="distance_of_local_id">
+                <DistanceOfLocal
+                  numberOfLines={1}
+                  testID="distance_of_local_id"
+                >
                   {myDistanceOfLocal}
                 </DistanceOfLocal>
               </DistanceOfLocalContainer>
