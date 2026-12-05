@@ -49,11 +49,11 @@ const formatDistanceLabel = (distance: string): string => {
     return normalizedDistance;
   }
 
-  if (/m$/i.test(normalizedDistance)) {
-    return `a ${normalizedDistance}`;
+  if (/^\d+(\.\d+)?$/.test(normalizedDistance)) {
+    return `a ${normalizedDistance}m`;
   }
 
-  return `a ${normalizedDistance}m`;
+  return `a ${normalizedDistance}`;
 };
 
 const usePlaceDetails = ({

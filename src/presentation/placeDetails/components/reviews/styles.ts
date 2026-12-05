@@ -30,7 +30,7 @@ export const ProfileOfReviewProfilesWrapper = styled.View`
 export const ProfileImage = styled.Image`
   width: 31px;
   height: 31px;
-  border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
+  border-radius: 16px;
   border-width: 3px;
   border-color: ${({ theme }: ThemeProps) => theme.colors.appColors.surface};
 `;

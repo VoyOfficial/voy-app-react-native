@@ -4,6 +4,7 @@ import { apiEndpoints } from '~/core';
 import { PlaceModel } from '~/domain/models';
 import { AxiosAdapter } from '~/infra/http';
 import { Routes } from '~/main/navigation';
+import { formatShortLocation } from '~/data/helpers';
 import { RemoteGetPlaceDetails } from '~/data/useCases';
 import { FirebaseAnalyticsAdapter } from '~/infra/analytics';
 import {
@@ -48,7 +49,7 @@ const PlaceDetailsFactory = ({ route }: Props) => {
     getPlaceDetails,
     initialPlace: place
       ? {
-          location: place.location,
+          location: formatShortLocation(place.location),
           myDistanceOfLocal: place.myDistanceOfLocal,
         }
       : undefined,

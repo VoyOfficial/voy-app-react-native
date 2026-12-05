@@ -1,4 +1,5 @@
 import React from 'react';
+import { spacings } from '../../../theme/tokens';
 import {
   AmountOfReviews,
   AmountOfReviewsContainer,
@@ -10,22 +11,17 @@ import {
   StarIcon,
 } from './styles';
 
-const REVIEW_AVATAR_OVERLAP = -10;
+const REVIEW_AVATAR_OVERLAP = -spacings.gap.compact;
 
 export const getStyleOfPhotoOfReviewProfile = (index: number) => {
-  if (index === 0) {
-    return { zIndex: 1, marginLeft: 0 };
+  if (index < 0 || index > 2) {
+    return undefined;
   }
 
-  if (index === 1) {
-    return { zIndex: 2, marginLeft: REVIEW_AVATAR_OVERLAP };
-  }
-
-  if (index === 2) {
-    return { zIndex: 3, marginLeft: REVIEW_AVATAR_OVERLAP };
-  }
-
-  return undefined;
+  return {
+    zIndex: index + 1,
+    marginLeft: index === 0 ? 0 : REVIEW_AVATAR_OVERLAP,
+  };
 };
 
 const Reviews = ({
