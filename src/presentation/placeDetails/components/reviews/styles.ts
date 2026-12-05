@@ -1,19 +1,16 @@
 import styled from 'styled-components/native';
 import Icon from '../../../assets/fonts/Voy';
-
-const Text = styled.Text`
-  font-family: 'LexendDeca-Regular';
-`;
+import { ThemeProps } from '../../../theme/theme';
+import { formatTextCss } from '../../../theme/tokens';
 
 export const ReviewContainer = styled.View`
   flex-direction: row;
   justify-content: space-between;
-  padding: 22px 0;
+  padding-vertical: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.section}px;
   border-bottom-width: 1px;
-  padding-bottom: 22px;
-  border-color: #e6e6e6;
   border-top-width: 1px;
-  padding-top: 22px;
+  border-color: ${({ theme }: ThemeProps) => theme.colors.appColors.border};
   align-items: center;
 `;
 
@@ -30,15 +27,14 @@ export const ProfileOfReviewProfilesWrapper = styled.View`
 export const ProfileImage = styled.Image`
   width: 31px;
   height: 31px;
-  border-radius: 15px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
   border-width: 3px;
-  border-color: #ffffff;
+  border-color: ${({ theme }: ThemeProps) => theme.colors.appColors.surface};
 `;
 
-export const AmountOfReviews = styled(Text)`
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16px;
+export const AmountOfReviews = styled.Text`
+  ${formatTextCss('caption')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
   text-decoration-line: underline;
 `;
 
@@ -47,19 +43,18 @@ export const RatingContainer = styled.View`
   align-items: center;
 `;
 
-type Props = {
+type IconProps = {
   name?: string;
 };
 
-export const StarIcon = styled(Icon).attrs({
-  color: '#FFAB5E',
+export const StarIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
+  color: theme.colors.themeColors.icon.star,
   name: 'star',
   size: 12,
-})<Props>``;
+}))<IconProps>``;
 
-export const Rating = styled(Text)`
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 21px;
-  margin-left: 7px;
+export const Rating = styled.Text`
+  ${formatTextCss('subtitle')}
+  color: ${({ theme }: ThemeProps) => theme.colors.appColors.mainText};
+  margin-left: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
 `;

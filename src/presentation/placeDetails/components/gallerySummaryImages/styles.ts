@@ -1,45 +1,51 @@
 import styled from 'styled-components/native';
-
-const Text = styled.Text`
-  font-family: 'LexendDeca-Regular';
-`;
+import { ThemeProps } from '../../../theme/theme';
+import { formatShadowCss, formatTextCss } from '../../../theme/tokens';
 
 export const GallerySummaryImageButton = styled.TouchableOpacity``;
 
+export const GallerySummaryImageShadow = styled.View`
+  width: ${({ theme }: ThemeProps) => theme.tokens.galleryThumbWidth}px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.galleryThumbHeight}px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
+  margin-horizontal: ${({ theme }: ThemeProps) => theme.spacings.gap.thumb}px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surface};
+  ${({ theme }: ThemeProps) => formatShadowCss(theme.shadows.preview)}
+`;
+
 export const GallerySummaryImageBackground = styled.View`
-  width: 56px;
-  height: 54px;
   position: absolute;
-  background-color: #000000;
-  right: 0;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.overlay.dark};
   z-index: 1;
-  border-radius: 10px;
-  opacity: 0.5;
-  margin-right: 5px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
 `;
 
-export const GallerySummaryImage = styled.Image.attrs({
-  style: { shadowOpacity: 0.5 },
-})`
-  width: 56px;
-  height: 54px;
-  border-radius: 10px;
-  margin: 0 5px;
+export const GallerySummaryImage = styled.Image`
+  width: 100%;
+  height: 100%;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.sm}px;
 `;
 
-export const MostAvailableNumberOfImages = styled(Text)`
-  color: #ffffff;
-  font-weight: 400;
-  line-height: 21.25px;
-  font-size: 17px;
+export const MostAvailableNumberOfImages = styled.Text`
+  ${formatTextCss('subtitle')}
+  color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.primary.contrast};
 `;
 
 export const WrapperMostAvailableNumberOfImages = styled.View`
   position: absolute;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
   z-index: 2;
-  width: 56px;
-  height: 54px;
   justify-content: center;
   align-items: center;
-  padding-left: 4px;
+  padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.xs}px;
 `;

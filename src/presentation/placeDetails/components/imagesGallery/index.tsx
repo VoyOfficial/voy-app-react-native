@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTheme } from 'styled-components/native';
 import { ImageGallery } from '@georstat/react-native-image-gallery';
 
 type Props = {
@@ -8,12 +9,14 @@ type Props = {
 };
 
 const ImagesGallery = ({ images, isOpen, close }: Props) => {
+  const theme = useTheme();
+
   return (
     <ImageGallery
       close={close}
       isOpen={isOpen}
       images={images}
-      thumbColor="#FFAB5E"
+      thumbColor={theme.colors.themeColors.icon.star}
     />
   );
 };
