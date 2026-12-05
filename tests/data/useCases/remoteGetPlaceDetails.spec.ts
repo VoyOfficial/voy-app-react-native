@@ -28,7 +28,10 @@ describe('Data: RemoteGetPlaceDetails', () => {
     const mockApiResponse = {
       name: faker.company.name(),
       about: faker.lorem.paragraph(),
-      address: faker.address.streetAddress(),
+      address: 'One Amphitheatre Pkwy, Mountain View, CA 94043, USA',
+      city: 'Mountain View',
+      state: 'CA',
+      distanceFromUserLocation: '798',
       rating: faker.datatype.number({ min: 1, max: 5 }),
       userRatingsTotal: faker.datatype.number(),
       businessHours: {
@@ -41,6 +44,11 @@ describe('Data: RemoteGetPlaceDetails', () => {
         saturday: { start: '08:00', end: '12:00' },
       },
       contact: faker.phone.number(),
+      photoOfReviewProfiles: [
+        'https://example.com/review1.jpg',
+        'https://example.com/review2.jpg',
+        'https://example.com/review3.jpg',
+      ],
       photos: [
         {
           imageBase64:
@@ -59,8 +67,9 @@ describe('Data: RemoteGetPlaceDetails', () => {
 
     expect(placeDetails.title).toEqual(mockApiResponse.name);
     expect(placeDetails.description).toEqual(mockApiResponse.about);
-    expect(placeDetails.location).toEqual(mockApiResponse.address);
+    expect(placeDetails.location).toEqual('Mountain View - CA');
     expect(placeDetails.fullLocation).toEqual(mockApiResponse.address);
+    expect(placeDetails.distance).toEqual('798');
     expect(placeDetails.rating).toEqual(mockApiResponse.rating.toString());
     expect(placeDetails.amountOfReviews).toEqual(
       mockApiResponse.userRatingsTotal.toString(),
@@ -69,11 +78,36 @@ describe('Data: RemoteGetPlaceDetails', () => {
     expect(placeDetails.businessHoursSummary).toEqual(
       mockApiResponse.businessHours,
     );
-    expect(placeDetails.photoOfReviewProfiles).toEqual([]);
+    expect(placeDetails.photoOfReviewProfiles).toEqual(
+      mockApiResponse.photoOfReviewProfiles,
+    );
     expect(placeDetails.gallerySummaryImages).toHaveLength(1);
     expect(placeDetails.gallerySummaryImages[0]).toContain(
       'data:image/png;base64',
     );
+  });
+
+  test('should map short location from address when city and state fields are absent', async () => {
+    const mockApiResponse = {
+      ...mockRemotePlaceDetails(),
+      address: 'One Amphitheatre Pkwy, Mountain View, CA 94043, USA',
+      city: undefined,
+      state: undefined,
+      photoOfReviewProfiles: undefined,
+      distanceFromUserLocation: undefined,
+      distance: undefined,
+    };
+    const url = makeUrl();
+    const httpClient = new HttpClientSpy();
+    httpClient.completeWithSuccess(HttpStatusCode.ok, mockApiResponse);
+
+    const sut = new RemoteGetPlaceDetails(url, httpClient, analyticsTrackerSpy);
+    const placeDetails = await sut.get(faker.datatype.uuid());
+
+    expect(placeDetails.location).toEqual('Mountain View - CA');
+    expect(placeDetails.fullLocation).toEqual(mockApiResponse.address);
+    expect(placeDetails.distance).toEqual('');
+    expect(placeDetails.photoOfReviewProfiles).toEqual([]);
   });
 
   test('must try get the place details through of httpGetClient, returning exception unexpected', async () => {

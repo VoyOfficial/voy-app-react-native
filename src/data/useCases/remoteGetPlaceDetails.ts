@@ -2,7 +2,11 @@ import { GetPlaceDetails } from '~/domain/useCases';
 import { PlaceDetailsModel } from '~/domain/models';
 import { AnalyticsTracker } from '~/domain/analytics';
 import { HttpGetClient, HttpStatusCode } from '../http';
-import { formatBase64Image } from '../helpers';
+import {
+  formatBase64Image,
+  formatShortLocation,
+  mapReviewProfilePhotos,
+} from '../helpers';
 import {
   NotHaveAccessToPlaceDetailsError,
   PlaceDetailsNotFoundError,
@@ -38,19 +42,36 @@ export default class RemoteGetPlaceDetails implements GetPlaceDetails {
     const photos =
       data.photos?.map((photo: any) =>
         formatBase64Image(photo.imageBase64 || ''),
-      ) || [];
+      ) ||
+      data.gallerySummaryImages ||
+      [];
+
+    const fullLocation = data.fullLocation || data.address || '';
+    const locationSource = data.location || data.address || fullLocation;
+    const distance =
+      data.distance?.toString?.() ||
+      data.distanceFromUserLocation?.toString?.() ||
+      '';
 
     return {
-      title: data.name || '',
-      description: data.about || '',
-      location: data.address || '',
-      fullLocation: data.address || '',
-      distance: '',
-      amountOfReviews: data.userRatingsTotal?.toString() || '0',
+      title: data.name || data.title || '',
+      description: data.about || data.description || '',
+      location: formatShortLocation(
+        locationSource,
+        data.city,
+        data.state || data.region,
+      ),
+      fullLocation,
+      distance,
+      amountOfReviews:
+        data.userRatingsTotal?.toString() ||
+        data.amountOfReviews?.toString() ||
+        '0',
       rating: data.rating?.toString() || '0',
-      businessHoursSummary: data.businessHours || [],
+      businessHoursSummary:
+        data.businessHours || data.businessHoursSummary || [],
       contact: data.contact || '',
-      photoOfReviewProfiles: [],
+      photoOfReviewProfiles: mapReviewProfilePhotos(data),
       gallerySummaryImages: photos,
     };
   }
