@@ -1,5 +1,8 @@
 const hasAlphaToken = (value: string): boolean => /[A-Za-zÀ-ÿ]{2,}/.test(value);
 
+const BR_CITY_STATE =
+  /([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]*?)\s*-\s*([A-Z]{2})(?:\s*,|$)/;
+
 export const formatShortLocation = (
   address: string,
   city?: string,
@@ -16,7 +19,17 @@ export const formatShortLocation = (
     return trimmedCity;
   }
 
-  const parts = address
+  const trimmedAddress = address.trim();
+  if (!trimmedAddress) {
+    return '';
+  }
+
+  const brMatch = trimmedAddress.match(BR_CITY_STATE);
+  if (brMatch) {
+    return `${brMatch[1].trim()} - ${brMatch[2]}`;
+  }
+
+  const parts = trimmedAddress
     .split(',')
     .map((part) => part.trim())
     .filter(Boolean);
@@ -26,10 +39,15 @@ export const formatShortLocation = (
     const regionPart = parts[parts.length - 2];
     const statePart = regionPart.split(/\s+/)[0];
 
-    if (cityPart && statePart && hasAlphaToken(statePart)) {
+    if (
+      cityPart &&
+      statePart &&
+      hasAlphaToken(statePart) &&
+      !/^\d+$/.test(cityPart)
+    ) {
       return `${cityPart} - ${statePart}`;
     }
   }
 
-  return address.trim();
+  return trimmedAddress;
 };
