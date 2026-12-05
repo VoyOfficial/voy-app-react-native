@@ -4,6 +4,7 @@ import { apiEndpoints } from '~/core';
 import { PlaceModel } from '~/domain/models';
 import { AxiosAdapter } from '~/infra/http';
 import { Routes } from '~/main/navigation';
+import { formatShortLocation } from '~/data/helpers';
 import { RemoteGetPlaceDetails } from '~/data/useCases';
 import { FirebaseAnalyticsAdapter } from '~/infra/analytics';
 import {
@@ -23,16 +24,19 @@ const hasPlace = (
   return (params as { place: PlaceModel }).place !== undefined;
 };
 
-const getId = (route: RouteProp<StackParams, Routes>): string => {
+const getPlace = (
+  route: RouteProp<StackParams, Routes>,
+): PlaceModel | undefined => {
   if (route.params && hasPlace(route.params)) {
-    return String(route.params.place.id);
+    return route.params.place;
   }
 
-  return '';
+  return undefined;
 };
 
 const PlaceDetailsFactory = ({ route }: Props) => {
-  const placeId = getId(route);
+  const place = getPlace(route);
+  const placeId = place ? String(place.id) : '';
 
   const getPlaceDetails = new RemoteGetPlaceDetails(
     apiEndpoints.places(),
@@ -43,6 +47,12 @@ const PlaceDetailsFactory = ({ route }: Props) => {
   const viewModel = usePlaceDetails({
     id: placeId,
     getPlaceDetails,
+    initialPlace: place
+      ? {
+          location: formatShortLocation(place.location),
+          myDistanceOfLocal: place.myDistanceOfLocal,
+        }
+      : undefined,
   });
 
   return <PlaceDetails {...viewModel} />;

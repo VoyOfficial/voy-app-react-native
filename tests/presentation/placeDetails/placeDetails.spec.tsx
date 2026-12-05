@@ -12,21 +12,21 @@ describe('PlaceDetails: getStyleOfPhotoOfReviewProfile', () => {
     const index = 0;
     const style = getStyleOfPhotoOfReviewProfile(index);
 
-    expect(style).toEqual({ zIndex: 1, left: 0 });
+    expect(style).toEqual({ zIndex: 1, marginLeft: 0 });
   });
 
   test('should get style of photo of review profile when index equals 1', () => {
     const index = 1;
     const style = getStyleOfPhotoOfReviewProfile(index);
 
-    expect(style).toEqual({ zIndex: 2, left: -10 });
+    expect(style).toEqual({ zIndex: 2, marginLeft: -10 });
   });
 
   test('should get style of photo of review profile when index equals 2', () => {
     const index = 2;
     const style = getStyleOfPhotoOfReviewProfile(index);
 
-    expect(style).toEqual({ zIndex: 3, left: -20 });
+    expect(style).toEqual({ zIndex: 3, marginLeft: -10 });
   });
 });
 
@@ -136,20 +136,49 @@ describe('Presentation: PlaceDetails', () => {
     expect(getByTestId('contact_id').props.children).toEqual(contact);
   });
 
-  test('should show the photo of reviews profiles with success', () => {
+  test('should show up to three overlapping review profile photos', () => {
     const photoOfReviewProfiles: Array<string> = [];
     for (let index = 0; index < 5; index++) {
       photoOfReviewProfiles.push(faker.image.avatar());
     }
     const {
-      sut: { getByTestId },
+      sut: { getByTestId, queryByTestId },
     } = makeSut({ photoOfReviewProfiles });
 
-    photoOfReviewProfiles.forEach((photo, index) => {
+    expect(getByTestId('review_profiles_wrapper_id')).toBeTruthy();
+    photoOfReviewProfiles.slice(0, 3).forEach((photo, index) => {
       expect(
         getByTestId(`photo_of_review_profiles_${index}_id`).props.source.uri,
       ).toEqual(photo);
     });
+    expect(queryByTestId('photo_of_review_profiles_3_id')).not.toBeTruthy();
+  });
+
+  test('should hide review profile wrapper when photos are empty', () => {
+    const {
+      sut: { queryByTestId },
+    } = makeSut({ photoOfReviewProfiles: [] });
+
+    expect(queryByTestId('review_profiles_wrapper_id')).not.toBeTruthy();
+    expect(queryByTestId('photo_of_review_profiles_0_id')).not.toBeTruthy();
+  });
+
+  test('should keep location and distance chips available for layout assertions', () => {
+    const {
+      sut: { getByTestId },
+    } = makeSut({
+      location: 'Gramado - RS',
+      myDistanceOfLocal: 'a 798m',
+    });
+
+    expect(getByTestId('location_chip_id')).toBeTruthy();
+    expect(getByTestId('distance_chip_id')).toBeTruthy();
+    expect(getByTestId('location_id').props.numberOfLines).toEqual(1);
+    expect(getByTestId('distance_of_local_id').props.numberOfLines).toEqual(1);
+    expect(getByTestId('location_id').props.children).toEqual('Gramado - RS');
+    expect(getByTestId('distance_of_local_id').props.children).toEqual(
+      'a 798m',
+    );
   });
 
   test('should show star icon with success', () => {

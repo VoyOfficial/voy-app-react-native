@@ -1,2 +1,4 @@
 export * from './formatBase64Image';
+export * from './formatShortLocation';
 export * from './mapApiNearbyPlace';
+export * from './mapReviewProfilePhotos';

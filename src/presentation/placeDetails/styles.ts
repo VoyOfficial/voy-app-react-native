@@ -30,19 +30,25 @@ const MetaBadgeContainer = styled.View`
 `;
 
 export const LocationContainer = styled(MetaBadgeContainer)`
+  flex-shrink: 1;
   margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.smMd}px;
 `;
 
-export const DistanceOfLocalContainer = styled(MetaBadgeContainer)``;
+export const DistanceOfLocalContainer = styled(MetaBadgeContainer)`
+  flex-shrink: 0;
+`;
 
 const MetaBadgeText = styled.Text`
   ${formatTextCss('caption')}
   color: ${({ theme }: ThemeProps) =>
     theme.colors.themeColors.primary.textLight};
   margin-left: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
+  flex-shrink: 1;
 `;
 
-export const DistanceOfLocal = styled(MetaBadgeText)``;
+export const DistanceOfLocal = styled(MetaBadgeText)`
+  flex-shrink: 0;
+`;
 
 export const Location = styled(MetaBadgeText)``;
 
@@ -78,6 +84,7 @@ export const ContentContainer = styled.View`
 
 export const DistanceDetailsContainer = styled.View`
   flex-direction: row;
+  align-items: center;
   padding-bottom: ${({ theme }: ThemeProps) =>
     theme.spacings.padding.section}px;
 `;

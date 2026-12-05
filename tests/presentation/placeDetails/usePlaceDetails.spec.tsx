@@ -186,6 +186,80 @@ describe('Presentation: usePlaceDetails', () => {
     });
   });
 
+  test('should fallback to initial place distance when api distance is empty', async () => {
+    const getPlaceDetails = new GetPlaceDetailsSpy();
+    getPlaceDetails.placeDetails.distance = '';
+    getPlaceDetails.placeDetails.photoOfReviewProfiles = [
+      'https://example.com/a.jpg',
+      'https://example.com/b.jpg',
+      'https://example.com/c.jpg',
+    ];
+
+    const { result } = makeSut({
+      id: '',
+      getPlaceDetails,
+      initialPlace: {
+        location: 'Gramado - RS',
+        myDistanceOfLocal: '798',
+      },
+    });
+
+    await waitFor(() => {
+      expect(result.current.myDistanceOfLocal).toEqual('a 798m');
+      expect(result.current.photoOfReviewProfiles).toEqual([
+        'https://example.com/a.jpg',
+        'https://example.com/b.jpg',
+        'https://example.com/c.jpg',
+      ]);
+    });
+  });
+
+  test('should fallback to initial short location when api location is empty', async () => {
+    const getPlaceDetails = new GetPlaceDetailsSpy();
+    getPlaceDetails.placeDetails.location = '';
+
+    const { result } = makeSut({
+      id: '',
+      getPlaceDetails,
+      initialPlace: {
+        location: 'Gramado - RS',
+        myDistanceOfLocal: '798',
+      },
+    });
+
+    await waitFor(() => {
+      expect(result.current.location).toEqual('Gramado - RS');
+    });
+  });
+
+  test('should format numeric distance with meters and preserve unitized values', async () => {
+    const getPlaceDetails = new GetPlaceDetailsSpy();
+    getPlaceDetails.placeDetails.distance = '12km';
+
+    const { result } = makeSut({
+      id: '',
+      getPlaceDetails,
+    });
+
+    await waitFor(() => {
+      expect(result.current.myDistanceOfLocal).toEqual('a 12km');
+    });
+  });
+
+  test('should keep distance empty when api and initial place have no distance', async () => {
+    const getPlaceDetails = new GetPlaceDetailsSpy();
+    getPlaceDetails.placeDetails.distance = '';
+
+    const { result } = makeSut({
+      id: '',
+      getPlaceDetails,
+    });
+
+    await waitFor(() => {
+      expect(result.current.myDistanceOfLocal).toEqual('');
+    });
+  });
+
   test('should get empty place details when GetPlaceDetails get returns error', async () => {
     const id = '';
     const getPlaceDetails = new GetPlaceDetailsSpy();
@@ -293,16 +367,22 @@ describe('Presentation: usePlaceDetails', () => {
 type SutProps = {
   id: string;
   getPlaceDetails?: GetPlaceDetails;
+  initialPlace?: {
+    location?: string;
+    myDistanceOfLocal?: string;
+  };
 };
 
 const makeSut = ({
   id,
   getPlaceDetails = new GetPlaceDetailsSpy(),
+  initialPlace,
 }: SutProps) => {
   return renderHook(() =>
     usePlaceDetails({
       getPlaceDetails,
       id,
+      initialPlace,
     }),
   );
 };
