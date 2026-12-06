@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { LocationService } from '~/domain/protocols';
 import { SearchPlaces } from '~/domain/useCases';
+import { FilterParam } from '~/domain/params';
 import { Routes } from '~/main/navigation';
 import { GenericObject } from '../../main/types/genericObject';
 import { Place } from '../components/cardList';
@@ -13,6 +14,11 @@ type Props = {
   filterModel: FilterModel;
   goBack: () => void;
   navigate: (routeName: string, params?: GenericObject | undefined) => void;
+};
+
+type SubmittedSearch = {
+  place: string;
+  filterParam: FilterParam;
 };
 
 const mapPlaces = (
@@ -49,7 +55,8 @@ const useSearch = ({
   const [loadingMore, setLoadingMore] = useState(false);
   const nextPageTokenRef = useRef<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
-  const searchValueRef = useRef('');
+  const submittedSearchRef = useRef<SubmittedSearch | null>(null);
+  const searchGenerationRef = useRef(0);
 
   const filter = () => {
     setShowFilterOptions(!showFilterOptions);
@@ -57,25 +64,38 @@ const useSearch = ({
 
   const changeSearch = (value: string) => {
     setSearchValue(value);
-    searchValueRef.current = value;
   };
 
   const searchTo = async (value: string) => {
-    const { ordination, types } = filterModel.toFilterParam();
+    const filterParam = filterModel.toFilterParam();
+    const generation = ++searchGenerationRef.current;
+    nextPageTokenRef.current = undefined;
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
+
     try {
       const coordinates = await locationService.getCurrentPosition();
       const result = await searchPlaces.search(
         value,
-        { ordination, types },
+        filterParam,
         {
           lat: coordinates.latitude.toString(),
           long: coordinates.longitude.toString(),
         },
       );
 
+      if (generation !== searchGenerationRef.current) {
+        return;
+      }
+
+      submittedSearchRef.current = { place: value, filterParam };
       nextPageTokenRef.current = result.nextPageToken;
       setPlaceList(mapPlaces(result.items));
     } catch {
+      if (generation !== searchGenerationRef.current) {
+        return;
+      }
+      submittedSearchRef.current = null;
       nextPageTokenRef.current = undefined;
       setPlaceList([]);
     }
@@ -83,17 +103,18 @@ const useSearch = ({
 
   const loadMore = async () => {
     const token = nextPageTokenRef.current;
-    if (!token || loadingMoreRef.current) return;
+    const submitted = submittedSearchRef.current;
+    if (!token || !submitted || loadingMoreRef.current) return;
 
+    const generation = searchGenerationRef.current;
     loadingMoreRef.current = true;
     setLoadingMore(true);
 
-    const { ordination, types } = filterModel.toFilterParam();
     try {
       const coordinates = await locationService.getCurrentPosition();
       const result = await searchPlaces.search(
-        searchValueRef.current,
-        { ordination, types },
+        submitted.place,
+        submitted.filterParam,
         {
           lat: coordinates.latitude.toString(),
           long: coordinates.longitude.toString(),
@@ -101,13 +122,19 @@ const useSearch = ({
         token,
       );
 
+      if (generation !== searchGenerationRef.current) {
+        return;
+      }
+
       nextPageTokenRef.current = result.nextPageToken;
       setPlaceList((prev) => [...prev, ...mapPlaces(result.items)]);
     } catch {
-      // Keep existing items on loadMore failure.
+      // Keep existing items and token on loadMore failure.
     } finally {
-      loadingMoreRef.current = false;
-      setLoadingMore(false);
+      if (generation === searchGenerationRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
   };
 

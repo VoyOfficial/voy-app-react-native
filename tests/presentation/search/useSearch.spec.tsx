@@ -232,6 +232,98 @@ describe('Presentation: useSearch', () => {
     expect(searchPlaces.callCount).toBe(1);
   });
 
+  test('should loadMore with the submitted query even after changing the input', async () => {
+    const firstPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const secondPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.pages = [
+      { items: firstPage, nextPageToken: 'page-2' },
+      { items: secondPage },
+    ];
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('Malbec');
+    result.current.changeSearch('edited but not submitted');
+
+    await result.current.loadMore();
+
+    expect(searchPlaces.place).toEqual('Malbec');
+    expect(searchPlaces.nextPageToken).toEqual('page-2');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(4);
+    });
+  });
+
+  test('should ignore stale loadMore after a new search starts', async () => {
+    const firstSearch = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const secondSearch = placeListFactory(3).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    let resolveLoadMore: ((value: PaginatedResult<SearchPlaceModel>) => void)
+      | null = null;
+
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
+      searchPlaces.place = place;
+      searchPlaces.filterParam = filterParam;
+      searchPlaces.location = location;
+      searchPlaces.nextPageToken = nextPageToken;
+      searchPlaces.callCount += 1;
+
+      if (nextPageToken) {
+        return new Promise((resolve) => {
+          resolveLoadMore = resolve;
+        });
+      }
+
+      if (place === 'Second') {
+        return { items: secondSearch };
+      }
+
+      return { items: firstSearch, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('First');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(2);
+    });
+
+    const loadMorePromise = result.current.loadMore();
+    await result.current.searchTo('Second');
+
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(3);
+    });
+
+    resolveLoadMore?.({
+      items: placeListFactory(2).map((item) => ({ ...item, isSaved: true })),
+      nextPageToken: 'stale-token',
+    });
+    await loadMorePromise;
+
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(3);
+      expect(result.current.loadingMore).toBe(false);
+    });
+  });
+
   test('should keep placeList when loadMore fails', async () => {
     const firstPage = placeListFactory(2).map((item) => ({
       ...item,
