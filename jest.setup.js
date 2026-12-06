@@ -62,6 +62,7 @@ jest.mock('@react-navigation/elements', () => {
   return {
     ...originalModule,
     SafeAreaProviderCompat: ({ children }) => children,
+    useHeaderHeight: () => 56,
   };
 });
 

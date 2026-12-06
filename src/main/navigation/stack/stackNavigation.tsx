@@ -22,6 +22,9 @@ const StackNavigation: React.FC<StackNavigationParams> = ({
         headerTintColor: '#000000',
         title: '',
         headerShadowVisible: false,
+        statusBarTranslucent: true,
+        statusBarColor: 'transparent',
+        statusBarStyle: 'dark',
       }}
     >
       {screensStack}

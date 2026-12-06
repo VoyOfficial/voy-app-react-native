@@ -31,9 +31,12 @@ const getScreensStack = () => {
             </HeaderLeftButtonWithBackgroundWhite>
           ),
           headerTransparent: true,
+          headerStyle: { backgroundColor: 'transparent' },
           headerBackTitleVisible: false,
           title: '',
           headerShadowVisible: false,
+          statusBarTranslucent: true,
+          statusBarColor: 'transparent',
         }}
         name={Routes.PLACE_DETAILS}
       >
@@ -52,9 +55,12 @@ const getScreensStack = () => {
             </HeaderLeftButtonBack>
           ),
           headerTransparent: true,
+          headerStyle: { backgroundColor: 'transparent' },
           headerBackTitleVisible: false,
           title: '',
           headerShadowVisible: false,
+          statusBarTranslucent: true,
+          statusBarColor: 'transparent',
         }}
         name={Routes.PLACE_LIST}
       >
@@ -64,9 +70,12 @@ const getScreensStack = () => {
         options={{
           headerBackVisible: false,
           headerTransparent: true,
+          headerStyle: { backgroundColor: 'transparent' },
           headerBackTitleVisible: false,
           title: '',
           headerShadowVisible: false,
+          statusBarTranslucent: true,
+          statusBarColor: 'transparent',
         }}
         name={Routes.SEARCH}
       >
@@ -83,7 +92,6 @@ const BackHeaderIcon = styled(Icon).attrs(({ theme }: ThemeProps) => ({
 const HeaderLeftButtonBack = styled.TouchableOpacity`
   justify-content: center;
   align-items: center;
-  margin-bottom: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
   margin-left: -${({ theme }: ThemeProps) => theme.spacings.padding.md}px;
   padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.sm}px;
   padding-top: ${({ theme }: ThemeProps) => theme.spacings.padding.tight}px;
