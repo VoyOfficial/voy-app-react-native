@@ -35,10 +35,10 @@ describe('Integration: RemoteSearchPlaces - Success Scenario', () => {
     const result = await sut.search('Gramado', filterParam, location);
 
     expect(result).toBeDefined();
-    expect(Array.isArray(result)).toBe(true);
-    expect(result.length).toBeGreaterThan(0);
+    expect(Array.isArray(result.items)).toBe(true);
+    expect(result.items.length).toBeGreaterThan(0);
 
-    result.forEach((place) => {
+    result.items.forEach((place) => {
       expect(place).toHaveProperty('id');
       expect(place).toHaveProperty('title');
       expect(place).toHaveProperty('location');

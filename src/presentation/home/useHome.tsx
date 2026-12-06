@@ -91,7 +91,7 @@ const useHome = ({
 
     try {
       const response = await listRecommendations.list(userLocation);
-      setRecommendations(response);
+      setRecommendations(response.items);
     } catch (error) {
       setRecommendations([]);
     }
@@ -102,7 +102,7 @@ const useHome = ({
 
     try {
       const response = await listPlaces.list(userLocation);
-      setPlaceList(response);
+      setPlaceList(response.items);
     } catch (error) {
       setPlaceList([]);
     }

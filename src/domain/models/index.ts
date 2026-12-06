@@ -7,3 +7,4 @@ export { default as BusinessHoursModel } from './businessHoursModel';
 export { default as SearchPlaceModel } from './searchPlaceModel';
 export { default as RecommendationModel } from './recommendationModel';
 export { default as PlaceDetailsModel } from './placeDetailsModel';
+export { default as PaginatedResult } from './paginatedResult';

@@ -1,4 +1,6 @@
 import React from 'react';
+import { ActivityIndicator } from 'react-native';
+import { useTheme } from 'styled-components/native';
 import ListCard from '../listCard';
 import {
   Container,
@@ -27,6 +29,8 @@ type Props = {
   favorite: () => void;
   showSeeAllButton: boolean;
   showMoreDetails: (place: Place) => void;
+  onEndReached?: () => void;
+  loadingMore?: boolean;
 };
 
 const CardList = ({
@@ -37,7 +41,10 @@ const CardList = ({
   favorite,
   showSeeAllButton,
   showMoreDetails,
+  onEndReached,
+  loadingMore = false,
 }: Props) => {
+  const theme = useTheme();
   const hasHeader = Boolean(title) || showSeeAllButton;
 
   return (
@@ -60,6 +67,16 @@ const CardList = ({
         data={placeList}
         renderItem={({ item, index }) =>
           factoryListCard(index, item, favorite, showMoreDetails)
+        }
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={
+          loadingMore ? (
+            <ActivityIndicator
+              testID="list_loading_more_id"
+              color={theme.colors.themeColors.primary.light}
+            />
+          ) : null
         }
       />
     </Container>

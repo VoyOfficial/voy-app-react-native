@@ -26,10 +26,10 @@ describe('Integration: RemoteListPlaces - Success Scenario', () => {
     const result = await sut.list(location);
 
     expect(result).toBeDefined();
-    expect(Array.isArray(result)).toBe(true);
-    expect(result.length).toBeGreaterThan(0);
+    expect(Array.isArray(result.items)).toBe(true);
+    expect(result.items.length).toBeGreaterThan(0);
 
-    result.forEach((place) => {
+    result.items.forEach((place) => {
       expect(place).toBeDefined();
       expect(place).toHaveProperty('id');
       expect(place).toHaveProperty('imageUri');
@@ -45,9 +45,9 @@ describe('Integration: RemoteListPlaces - Success Scenario', () => {
     const result = await sut.list(location);
 
     expect(result).toBeDefined();
-    expect(result.length).toBeGreaterThan(0);
+    expect(result.items.length).toBeGreaterThan(0);
 
-    const firstPlace = result[0];
+    const firstPlace = result.items[0];
     expect(typeof firstPlace.id).toBe('string');
     expect(typeof firstPlace.imageUri).toBe('string');
     expect(typeof firstPlace.title).toBe('string');
@@ -64,9 +64,9 @@ describe('Integration: RemoteListPlaces - Success Scenario', () => {
     const result = await sut.list(location);
 
     expect(result).toBeDefined();
-    expect(result.length).toBeGreaterThan(0);
+    expect(result.items.length).toBeGreaterThan(0);
 
-    const placeTitles = result.map((place) => place.title);
+    const placeTitles = result.items.map((place) => place.title);
     expect(placeTitles.length).toBeGreaterThan(0);
     expect(placeTitles.every((title) => typeof title === 'string')).toBe(true);
   });

@@ -26,14 +26,20 @@ export type SearchViewModel = {
   showFilterOptions: boolean;
   showMoreDetails: (place: Place) => void;
   goBack: () => void;
+  loadMore: () => Promise<void>;
+  loadingMore: boolean;
 };
 
 const CardListFactory = ({
   placeList,
   showMoreDetails,
+  loadMore,
+  loadingMore,
 }: {
   placeList: Array<Place>;
   showMoreDetails: (place: Place) => void;
+  loadMore: () => Promise<void>;
+  loadingMore: boolean;
 }) => (
   <CardList
     title={''}
@@ -43,6 +49,8 @@ const CardListFactory = ({
     favorite={() => {}}
     showSeeAllButton={false}
     showMoreDetails={showMoreDetails}
+    onEndReached={loadMore}
+    loadingMore={loadingMore}
   />
 );
 
@@ -55,6 +63,8 @@ const Search = ({
   filter,
   showMoreDetails,
   goBack,
+  loadMore,
+  loadingMore,
 }: SearchViewModel) => {
   return (
     <Container testID="search_container_id">
@@ -96,6 +106,8 @@ const Search = ({
           <CardListFactory
             placeList={placeList}
             showMoreDetails={showMoreDetails}
+            loadMore={loadMore}
+            loadingMore={loadingMore}
           />
         </CardListWrapper>
       )}

@@ -221,6 +221,8 @@ describe('Presentation: Search', () => {
             placeList={placeList}
             showMoreDetails={() => {}}
             goBack={() => {}}
+            loadMore={async () => {}}
+            loadingMore={false}
           />
         </Provider>
       </ThemeProvider>
@@ -288,6 +290,8 @@ const makeSut = (
         placeList={placeList}
         showMoreDetails={showMoreDetailsSpy}
         goBack={goBack}
+        loadMore={async () => {}}
+        loadingMore={false}
       />
     </Provider>,
   );
