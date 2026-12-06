@@ -1,7 +1,8 @@
 import React from 'react';
 import { StatusBar } from 'react-native';
-import styled, { ThemeProvider } from 'styled-components/native';
 import { Provider } from 'mobx-react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import styled, { ThemeProvider } from 'styled-components/native';
 import { NavigationContainerRef } from '@react-navigation/native';
 import { themes } from '../presentation/theme/theme';
 import Navigation, { StackParams } from './navigation/navigation';
@@ -19,20 +20,26 @@ const Main: React.FC<Props> = ({
   screensStack = getScreensStack(),
 }) => {
   return (
-    <WrapperScreen>
-      <StatusBar barStyle={'dark-content'} />
-      <ThemeProvider theme={themes.light}>
-        <Provider {...stores}>
-          <Navigation
-            setNavigationTop={(navigationRef: NavigationContainerRef<any>) =>
-              setTopLevelNavigator(navigationRef)
-            }
-            initialRouteName={initialRouteName}
-            screensStack={screensStack}
-          />
-        </Provider>
-      </ThemeProvider>
-    </WrapperScreen>
+    <SafeAreaProvider>
+      <WrapperScreen>
+        <StatusBar
+          barStyle="dark-content"
+          backgroundColor="transparent"
+          translucent
+        />
+        <ThemeProvider theme={themes.light}>
+          <Provider {...stores}>
+            <Navigation
+              setNavigationTop={(navigationRef: NavigationContainerRef<any>) =>
+                setTopLevelNavigator(navigationRef)
+              }
+              initialRouteName={initialRouteName}
+              screensStack={screensStack}
+            />
+          </Provider>
+        </ThemeProvider>
+      </WrapperScreen>
+    </SafeAreaProvider>
   );
 };
 

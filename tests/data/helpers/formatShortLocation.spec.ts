@@ -26,9 +26,9 @@ describe('Data: formatShortLocation', () => {
   });
 
   test('should derive city and state from a Brazilian address with Cidade - UF', () => {
-    expect(
-      formatShortLocation('Rua X, 123, Gramado - RS, Brasil'),
-    ).toEqual('Gramado - RS');
+    expect(formatShortLocation('Rua X, 123, Gramado - RS, Brasil')).toEqual(
+      'Gramado - RS',
+    );
   });
 
   test('should derive city and state when Brazilian address ends with Cidade - UF', () => {
