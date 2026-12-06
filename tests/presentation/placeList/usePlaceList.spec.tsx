@@ -74,6 +74,88 @@ describe('Presentation: usePlaceList', () => {
     });
   });
 
+  test('should append places when loadMore is called with nextPageToken', async () => {
+    const firstPage = placeListFactory(2);
+    const secondPage = placeListFactory(2);
+    const listPlaces = new ListPlacesSpy(firstPage);
+    listPlaces.paginatedResult = {
+      items: firstPage,
+      nextPageToken: 'places-2',
+    };
+    listPlaces.list = jest
+      .fn()
+      .mockResolvedValueOnce({
+        items: firstPage,
+        nextPageToken: 'places-2',
+      })
+      .mockResolvedValueOnce({
+        items: secondPage,
+      });
+
+    const {
+      sut: { result },
+    } = makeSut({ listPlaces, origin: Origin.Places });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(2);
+    });
+
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(4);
+      expect(listPlaces.list).toHaveBeenCalledTimes(2);
+      expect(listPlaces.list).toHaveBeenLastCalledWith(
+        expect.any(Object),
+        'places-2',
+      );
+    });
+  });
+
+  test('should not call list again on loadMore without nextPageToken', async () => {
+    const listPlaces = new ListPlacesSpy(placeListFactory(2));
+    const {
+      sut: { result },
+      listPlacesSpy,
+    } = makeSut({ listPlaces, origin: Origin.Places });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(2);
+      expect(listPlacesSpy.listCalled).toBe(1);
+    });
+
+    await result.current.loadMore();
+
+    expect(listPlacesSpy.listCalled).toBe(1);
+  });
+
+  test('should keep list when loadMore fails', async () => {
+    const firstPage = placeListFactory(2);
+    const listPlaces = new ListPlacesSpy(firstPage);
+    listPlaces.list = jest
+      .fn()
+      .mockResolvedValueOnce({
+        items: firstPage,
+        nextPageToken: 'places-2',
+      })
+      .mockRejectedValueOnce(new Error('network'));
+
+    const {
+      sut: { result },
+    } = makeSut({ listPlaces, origin: Origin.Places });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(2);
+    });
+
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(2);
+      expect(result.current.loadingMore).toBe(false);
+    });
+  });
+
   test('should call navigate function correctly when call showMoreDetails function', async () => {
     const {
       sut: { result },

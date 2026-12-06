@@ -70,8 +70,8 @@ describe('Data: RemoteListPlaces', () => {
 
     const placeList = await sut.list({ long: '', lat: '' });
 
-    expect(placeList.length).toBe(apiPlaces.length);
-    placeList.forEach((place, index) => {
+    expect(placeList.items.length).toBe(apiPlaces.length);
+    placeList.items.forEach((place, index) => {
       expect(place.title).toBe(apiPlaces[index].name);
       expect(place.location).toBe(apiPlaces[index].address);
       expect(place.rating).toBe(String(apiPlaces[index].rating));
@@ -97,7 +97,7 @@ describe('Data: RemoteListPlaces', () => {
 
     const placeList = await sut.list({ long: '', lat: '' });
 
-    expect(placeList).toEqual([]);
+    expect(placeList).toEqual({ items: [] });
   });
 
   test('Should return an empty list if HttpClient returns 204', async () => {
@@ -108,7 +108,22 @@ describe('Data: RemoteListPlaces', () => {
 
     const placeList = await sut.list({ long: '', lat: '' });
 
-    expect(placeList).toEqual([]);
+    expect(placeList).toEqual({ items: [] });
+  });
+
+  test('Should return nextPageToken when HttpClient body includes it', async () => {
+    const { sut, httpClient } = makeSut();
+    const apiPlaces = mockApiListPlaces(2);
+    const nextPageToken = makeNextPageToken();
+    httpClient.response = {
+      statusCode: HttpStatusCode.ok,
+      body: { places: apiPlaces, nextPageToken },
+    };
+
+    const placeList = await sut.list({ long: '', lat: '' });
+
+    expect(placeList.items.length).toBe(2);
+    expect(placeList.nextPageToken).toBe(nextPageToken);
   });
 
   describe('Analytics', () => {

@@ -30,12 +30,13 @@ const getPlacesByOrigin = async (
 ): Promise<Place[]> => {
   if (by === Origin.Recommendations) {
     const response = await listRecommendations.list(location);
-    return new RecommendationsMapper(response).toPlaces();
+    return new RecommendationsMapper(response.items).toPlaces();
   }
 
   if (by === Origin.Places) {
     if (location) {
-      return await listPlaces.list(location);
+      const response = await listPlaces.list(location);
+      return response.items;
     }
   }
 

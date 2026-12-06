@@ -1,6 +1,9 @@
-import { RecommendationModel } from '../models';
+import { PaginatedResult, RecommendationModel } from '../models';
 import { Location } from '../params';
 
 export default interface ListRecommendations {
-  list(location: Location): Promise<RecommendationModel[]>;
+  list(
+    location: Location,
+    nextPageToken?: string,
+  ): Promise<PaginatedResult<RecommendationModel>>;
 }

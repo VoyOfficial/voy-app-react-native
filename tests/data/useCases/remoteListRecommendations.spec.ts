@@ -18,6 +18,22 @@ describe('Data: ListRecommendations', () => {
     );
   });
 
+  test('should list with httpGetClient calling correct url with nextPageToken', () => {
+    const url = makeUrl();
+    const { sut, httpClient } = makeSut(url);
+    const nextPageToken = 'token-abc';
+    sut.list(location, nextPageToken);
+    expect(httpClient.url).toEqual(
+      url +
+        '?latitude=' +
+        location.lat +
+        '&longitude=' +
+        location.long +
+        '&nextPageToken=' +
+        nextPageToken,
+    );
+  });
+
   test('should return a list of recommendations if HttpGetClient returns ok', async () => {
     const apiRecommendations = mockApiListRecommendations(3);
     const { sut, httpClient } = makeSut();
@@ -26,21 +42,34 @@ describe('Data: ListRecommendations', () => {
     });
     const listRecommendations = await sut.list(location);
 
-    expect(listRecommendations.length).toBe(apiRecommendations.length);
-    for (let index = 0; index < listRecommendations.length; index++) {
-      expect(listRecommendations[index].id).toEqual(
+    expect(listRecommendations.items.length).toBe(apiRecommendations.length);
+    for (let index = 0; index < listRecommendations.items.length; index++) {
+      expect(listRecommendations.items[index].id).toEqual(
         String(apiRecommendations[index].googlePlaceId),
       );
-      expect(listRecommendations[index].title).toEqual(
+      expect(listRecommendations.items[index].title).toEqual(
         apiRecommendations[index].name,
       );
-      expect(listRecommendations[index].location).toEqual(
+      expect(listRecommendations.items[index].location).toEqual(
         apiRecommendations[index].address,
       );
-      expect(listRecommendations[index].myDistanceOfLocal).toEqual(
+      expect(listRecommendations.items[index].myDistanceOfLocal).toEqual(
         apiRecommendations[index].distanceFromUserLocation,
       );
     }
+  });
+
+  test('should return nextPageToken when HttpGetClient body includes it', async () => {
+    const apiRecommendations = mockApiListRecommendations(2);
+    const { sut, httpClient } = makeSut();
+    httpClient.completeWithSuccess(HttpStatusCode.ok, {
+      places: apiRecommendations,
+      nextPageToken: 'next-rec',
+    });
+    const listRecommendations = await sut.list(location);
+
+    expect(listRecommendations.items.length).toBe(2);
+    expect(listRecommendations.nextPageToken).toBe('next-rec');
   });
 
   test('should throw UnexpectedError if HttpGetClient returns 500', async () => {
@@ -64,7 +93,7 @@ describe('Data: ListRecommendations', () => {
     httpClient.completeWithNoContentError();
     const httpResult = await sut.list(location);
 
-    expect(httpResult).toEqual([]);
+    expect(httpResult).toEqual({ items: [] });
   });
 
   test('should throw NoPermission exception if HttpClient return is forbidden status', async () => {

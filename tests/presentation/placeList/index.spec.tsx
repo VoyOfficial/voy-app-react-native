@@ -82,6 +82,8 @@ const makeSut = () => {
       list={list}
       favorite={favoriteSpy}
       showMoreDetails={showMoreDetailsSpy}
+      loadMore={async () => {}}
+      loadingMore={false}
     />,
   );
 

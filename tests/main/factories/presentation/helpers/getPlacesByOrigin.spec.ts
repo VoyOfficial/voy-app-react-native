@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { RecommendationModel } from '~/domain/models';
+import { PaginatedResult, RecommendationModel } from '~/domain/models';
 import { ListRecommendations } from '~/domain/useCases';
 import getPlacesByOrigin, {
   RecommendationsMapper,
@@ -27,8 +27,8 @@ class ListRecommendationsFake implements ListRecommendations {
       recommendationModelFake(),
     ],
   ) {}
-  async list(): Promise<RecommendationModel[]> {
-    return this.recommendations;
+  async list(): Promise<PaginatedResult<RecommendationModel>> {
+    return { items: this.recommendations };
   }
 }
 
