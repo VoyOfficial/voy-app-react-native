@@ -100,6 +100,4 @@ Shared (`src/shared`) não recebe nada: segundo consumidor de produto não exist
 
 ---
 
-**Stop.** Aguardando revisão humana. Próximo passo após aceite: `/speckit.lean-checks` (em seguida implementar só com `plan.md` + `checks.md` numa janela nova).
-
-`specs/lean/checks.md` ainda refere a issue #98; será regenerado no lean-checks desta issue.
+**Stop.** Plano aceito via [#111](https://github.com/VoyOfficial/voy-app-react-native/pull/111). `specs/lean/checks.md` regenerado no lean-checks (#110). Próximo passo após implementação: `/speckit.verify` numa janela que não escreveu o código.
