@@ -79,8 +79,13 @@ import com.android.build.OutputFile
  * ]
  */
 
+// ENTRY_FILE / BUNDLE_IN_DEBUG: used by CI E2E (#110) so the debug APK embeds JS
+// without Metro. Local day-to-day debug keeps Metro (bundleInDebug false).
 project.ext.react = [
     enableHermes: false,  // clean and rebuild if changing
+    entryFile: System.getenv("ENTRY_FILE") ?: "index.native.js",
+    bundleInDebug: System.getenv("BUNDLE_IN_DEBUG") == "true",
+    devDisabledInDebug: System.getenv("BUNDLE_IN_DEBUG") == "true",
 ]
 
 apply from: "../../node_modules/react-native/react.gradle"
