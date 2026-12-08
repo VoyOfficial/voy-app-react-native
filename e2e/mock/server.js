@@ -70,13 +70,14 @@ const handleRequest = async (req, res, options = {}) => {
   }
 
   if (method === 'POST' && path === `${BASE}/places/search`) {
+    let body;
     try {
-      await readBody(req);
+      body = await readBody(req);
     } catch {
       send(res, 400, { error: 'invalid json body' });
       return { statusCode: 400, path };
     }
-    send(res, 200, { places: fixtures.searchResults });
+    send(res, 200, { places: fixtures.searchPlaces(body || {}) });
     return { statusCode: 200, path };
   }
 

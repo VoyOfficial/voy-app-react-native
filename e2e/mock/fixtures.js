@@ -2,9 +2,30 @@
  * Deterministic ApiNearbyPlace-shaped payloads for the E2E mock.
  * Keep fields aligned with src/data/helpers/mapApiNearbyPlace.ts.
  * Each list ships 20 entries so Home / Search smoke can scroll and vary scenarios.
+ *
+ * Search also adapts to POST body `{ types, ordination }` so E2E can prove
+ * filter / ordenação change the visible list.
  */
 
 const LIST_SIZE = 20;
+
+/** Labels mirror src/domain/enums/Filter.ts */
+const FILTER_TYPES = [
+  'Restaurantes',
+  'Cafeteiras',
+  'Entretenimento',
+  'Hotéis',
+  'Lazer',
+  'Esporte',
+  'Vida noturna',
+];
+
+/** Labels mirror src/domain/enums/Ordination.ts */
+const ORDINATION = {
+  MostRated: 'Mais avaliados',
+  MostCommented: 'Mais comentados',
+  Closer: 'Mais próximo',
+};
 
 const PLACE_NAMES = [
   'Cafe Central',
@@ -108,6 +129,7 @@ const place = (overrides = {}) => ({
   userRatingsTotal: 42,
   distanceFromUserLocation: '0.3 km',
   isSaved: false,
+  category: FILTER_TYPES[0],
   ...overrides,
 });
 
@@ -120,8 +142,14 @@ const recommendation = (overrides = {}) => ({
   rating: 4.8,
   userRatingsTotal: 18,
   distanceFromUserLocation: '0.5 km',
+  category: FILTER_TYPES[0],
   ...overrides,
 });
+
+const parseDistanceKm = (value) => {
+  const match = String(value || '').match(/([\d.]+)/);
+  return match ? Number(match[1]) : Number.POSITIVE_INFINITY;
+};
 
 const buildList = (names, idPrefix, factory) =>
   names.slice(0, LIST_SIZE).map((name, index) => {
@@ -137,6 +165,7 @@ const buildList = (names, idPrefix, factory) =>
       userRatingsTotal: reviews,
       distanceFromUserLocation: `${distanceKm} km`,
       isSaved: index % 5 === 0,
+      category: FILTER_TYPES[index % FILTER_TYPES.length],
     });
   });
 
@@ -145,6 +174,41 @@ const recommendations = buildList(REC_NAMES, 'e2e-rec', recommendation);
 const searchResults = buildList(SEARCH_NAMES, 'e2e-search', place);
 
 const allNearby = [...places, ...recommendations, ...searchResults];
+
+const sortByOrdination = (items, ordination) => {
+  const sorted = [...items];
+  if (ordination === ORDINATION.MostCommented) {
+    sorted.sort((a, b) => b.userRatingsTotal - a.userRatingsTotal);
+    return sorted;
+  }
+  if (ordination === ORDINATION.Closer) {
+    sorted.sort(
+      (a, b) =>
+        parseDistanceKm(a.distanceFromUserLocation) -
+        parseDistanceKm(b.distanceFromUserLocation),
+    );
+    return sorted;
+  }
+  // Default / Mais avaliados
+  sorted.sort((a, b) => b.rating - a.rating);
+  return sorted;
+};
+
+/**
+ * Apply filter types + ordination like a real search backend would.
+ * Unknown / empty types → full catalog; missing ordination → Mais avaliados.
+ */
+const searchPlaces = (body = {}) => {
+  const types = Array.isArray(body.types) ? body.types : [];
+  const ordination = body.ordination || ORDINATION.MostRated;
+
+  const filtered =
+    types.length === 0
+      ? searchResults
+      : searchResults.filter((item) => types.includes(item.category));
+
+  return sortByOrdination(filtered, ordination);
+};
 
 const getPlaceDetails = (id) => {
   const match =
@@ -172,8 +236,11 @@ const getPlaceDetails = (id) => {
 
 module.exports = {
   LIST_SIZE,
+  FILTER_TYPES,
+  ORDINATION,
   places,
   recommendations,
   searchResults,
+  searchPlaces,
   getPlaceDetails,
 };

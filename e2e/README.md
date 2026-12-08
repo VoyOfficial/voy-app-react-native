@@ -17,7 +17,7 @@ Spike [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110): sm
 | Flow | Covers |
 |------|--------|
 | `smoke-home-search.yaml` | Home lists + Search results with title/rating/distance from mock |
-| `search-filter-order.yaml` | Filter panel: order (`Mais próximo`) + filter type (`Restaurantes`) then search |
+| `search-filter-order.yaml` | Re-search after changing order/filter; list adapts (Mais avaliados → Mais próximo → Cafeteiras) |
 | `search-place-details.yaml` | Tap search card → Place Details title/description/rating |
 
 ## Selectors in use

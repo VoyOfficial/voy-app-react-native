@@ -26,9 +26,10 @@ appId: com.voy
     visible:
       id: "list_card_0_id"
     timeout: 60000
+# Default ordenação Mais avaliados → first card is top-rated mock place.
 - assertVisible:
     id: "title_0_id"
-    text: "E2E Search Result"
+    text: "E2E Cafe Rooftop"
 - tapOn:
     id: "list_card_0_id"
 - extendedWaitUntil:
@@ -38,23 +39,23 @@ appId: com.voy
 - extendedWaitUntil:
     visible:
       id: "title_id"
-      text: "E2E Search Result"
+      text: "E2E Cafe Rooftop"
     timeout: 60000
 - assertVisible:
     id: "description_id"
-    text: "E2E Search Result — detalhes E2E determinísticos para validação visual."
+    text: "E2E Cafe Rooftop — detalhes E2E determinísticos para validação visual."
 # usePlaceDetails formats rating as `${rating}/5` and reviews as `${n} avaliações`.
 - assertVisible:
     id: "rating_id"
-    text: "3.5/5"
+    text: "4.9/5"
 - assertVisible:
     id: "amount_of_reviews_id"
-    text: "10 avaliações"
+    text: "108 avaliações"
 - assertVisible:
     id: "location_id"
     text: "São Paulo - SP"
 - assertVisible:
     id: "distance_of_local_id"
-    text: "a 0.2 km"
+    text: "a 2.3 km"
 - takeScreenshot: search-place-details
 - stopRecording

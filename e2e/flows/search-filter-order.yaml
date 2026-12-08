@@ -1,3 +1,4 @@
+# Proves the search list adapts when filter / ordenação change (mock honors body).
 appId: com.voy
 ---
 - startRecording: search-filter-order
@@ -18,53 +19,8 @@ appId: com.voy
     visible:
       id: "search_input_id"
     timeout: 60000
-- tapOn:
-    id: "filter_button_id"
-- extendedWaitUntil:
-    visible:
-      id: "filter_panel_id"
-    timeout: 30000
-- assertVisible:
-    id: "filter_modal_id"
-- assertVisible:
-    id: "order_by_selected_id"
-    text: "Mais avaliados"
-- tapOn:
-    id: "order_by_button_id"
-- extendedWaitUntil:
-    visible:
-      id: "order_options_id"
-    timeout: 15000
-- assertVisible:
-    id: "order_button_0_id"
-- assertVisible:
-    id: "order_button_1_id"
-- assertVisible:
-    id: "order_button_2_id"
-- tapOn:
-    id: "order_button_2_id"
-- assertVisible:
-    id: "order_by_selected_id"
-    text: "Mais próximo"
-- takeScreenshot: search-order-closer
-- tapOn:
-    id: "filter_by_button_id"
-- extendedWaitUntil:
-    visible:
-      id: "filter_options_id"
-    timeout: 15000
-- assertVisible:
-    id: "filter_button_0_id"
-- assertVisible:
-    id: "filter_button_1_id"
-- tapOn:
-    id: "filter_button_0_id"
-- assertVisible:
-    id: "filter_selection_icon_0_id"
-- takeScreenshot: search-filter-restaurants
-# Close panel and run search with the selection applied on next submit.
-- tapOn:
-    id: "filter_button_id"
+
+# --- 1) Default: Mais avaliados, sem tipo → maior rating primeiro ---
 - tapOn:
     id: "search_input_id"
 - inputText: "cafe"
@@ -75,6 +31,118 @@ appId: com.voy
     timeout: 60000
 - assertVisible:
     id: "title_0_id"
+    text: "E2E Cafe Rooftop"
+- assertVisible:
+    id: "rating_0_id"
+    text: "4.9"
+- takeScreenshot: search-default-most-rated
+
+# --- 2) Ordenar por Mais próximo → menor distância primeiro ---
+- tapOn:
+    id: "filter_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "filter_panel_id"
+    timeout: 30000
+- assertVisible:
+    id: "order_by_selected_id"
+    text: "Mais avaliados"
+- tapOn:
+    id: "order_by_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "order_options_id"
+    timeout: 15000
+- tapOn:
+    id: "order_button_2_id"
+- assertVisible:
+    id: "order_by_selected_id"
+    text: "Mais próximo"
+- takeScreenshot: search-order-closer
+- tapOn:
+    id: "filter_button_id"
+- tapOn:
+    id: "search_input_id"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "list_card_0_id"
+    timeout: 60000
+- assertVisible:
+    id: "title_0_id"
     text: "E2E Search Result"
-- takeScreenshot: search-filter-order-results
+- assertVisible:
+    id: "distance_of_local_0_id"
+    text: "0.2 km"
+- takeScreenshot: search-adapted-closer
+
+# --- 3) Filtrar Cafeteiras + Mais próximo → só categoria Cafeteiras ---
+- tapOn:
+    id: "filter_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "filter_panel_id"
+    timeout: 30000
+- tapOn:
+    id: "filter_by_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "filter_options_id"
+    timeout: 15000
+- tapOn:
+    id: "filter_button_1_id"
+- assertVisible:
+    id: "filter_selection_icon_1_id"
+- takeScreenshot: search-filter-cafeteiras
+- tapOn:
+    id: "filter_button_id"
+- tapOn:
+    id: "search_input_id"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "list_card_0_id"
+    timeout: 60000
+- assertVisible:
+    id: "title_0_id"
+    text: "E2E Cafe Busca 2"
+- assertVisible:
+    id: "distance_of_local_0_id"
+    text: "0.3 km"
+- takeScreenshot: search-adapted-cafeteiras-closer
+
+# --- 4) Mesmo filtro Cafeteiras + Mais avaliados → outro primeiro item ---
+- tapOn:
+    id: "filter_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "filter_panel_id"
+    timeout: 30000
+- tapOn:
+    id: "order_by_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "order_options_id"
+    timeout: 15000
+- tapOn:
+    id: "order_button_0_id"
+- assertVisible:
+    id: "order_by_selected_id"
+    text: "Mais avaliados"
+- tapOn:
+    id: "filter_button_id"
+- tapOn:
+    id: "search_input_id"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "list_card_0_id"
+    timeout: 60000
+- assertVisible:
+    id: "title_0_id"
+    text: "E2E Cafe Indie"
+- assertVisible:
+    id: "rating_0_id"
+    text: "4.3"
+- takeScreenshot: search-adapted-cafeteiras-most-rated
 - stopRecording

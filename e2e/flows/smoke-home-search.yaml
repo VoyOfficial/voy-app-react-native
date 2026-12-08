@@ -33,15 +33,15 @@ appId: com.voy
     visible:
       id: "list_card_0_id"
     timeout: 60000
-# Card data matches mock searchResults[0]
+# Default FilterModel = Mais avaliados → mock returns highest rating first.
 - assertVisible:
     id: "title_0_id"
-    text: "E2E Search Result"
+    text: "E2E Cafe Rooftop"
 - assertVisible:
     id: "rating_0_id"
-    text: "3.5"
+    text: "4.9"
 - assertVisible:
     id: "distance_of_local_0_id"
-    text: "0.2 km"
+    text: "2.3 km"
 - takeScreenshot: smoke-home-search-result
 - stopRecording
