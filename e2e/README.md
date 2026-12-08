@@ -34,9 +34,9 @@ Base URL the app must use: `{API_URL}` where `API_URL` ends with `/api/registrat
 
 | Method | Path | Response |
 |--------|------|----------|
-| GET | `/v1/places/recommendations?latitude&longitude` | `{ places: ApiNearbyPlace[] }` |
-| GET | `/v1/places?latitude&longitude` | `{ places: ApiNearbyPlace[] }` |
-| POST | `/v1/places/search?place&latitude&longitude` | `{ places: ApiNearbyPlace[] }` |
+| GET | `/v1/places/recommendations?latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
+| GET | `/v1/places?latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
+| POST | `/v1/places/search?place&latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
 
 Start: `yarn e2e:mock` (listens on `0.0.0.0:8080` by default; override with `E2E_MOCK_PORT`).
 

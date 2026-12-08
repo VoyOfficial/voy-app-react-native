@@ -67,9 +67,9 @@ describe('E2E mock server (registration v1)', () => {
     await handleRequest(req, res, { port: 8080 });
 
     expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body)).toEqual({
-      places: fixtures.recommendations,
-    });
+    const body = JSON.parse(res.body);
+    expect(body).toEqual({ places: fixtures.recommendations });
+    expect(body.places).toHaveLength(fixtures.LIST_SIZE);
   });
 
   test('GET places returns ApiNearbyPlace envelope', async () => {
@@ -82,7 +82,9 @@ describe('E2E mock server (registration v1)', () => {
     await handleRequest(req, res, { port: 8080 });
 
     expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body)).toEqual({ places: fixtures.places });
+    const body = JSON.parse(res.body);
+    expect(body).toEqual({ places: fixtures.places });
+    expect(body.places).toHaveLength(fixtures.LIST_SIZE);
   });
 
   test('POST search returns deterministic searchResults', async () => {
@@ -96,8 +98,11 @@ describe('E2E mock server (registration v1)', () => {
     await handleRequest(req, res, { port: 8080 });
 
     expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body)).toEqual({ places: fixtures.searchResults });
+    const body = JSON.parse(res.body);
+    expect(body).toEqual({ places: fixtures.searchResults });
+    expect(body.places).toHaveLength(fixtures.LIST_SIZE);
     expect(fixtures.searchResults[0].name).toBe('E2E Search Result');
+    expect(fixtures.searchResults[19].name).toBe('E2E Cafe Consolacao');
   });
 
   test('unknown route is 404', async () => {
