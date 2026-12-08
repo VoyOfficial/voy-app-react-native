@@ -43,12 +43,18 @@ appId: com.voy
 - assertVisible:
     id: "description_id"
     text: "E2E Search Result — detalhes E2E determinísticos para validação visual."
+# usePlaceDetails formats rating as `${rating}/5` and reviews as `${n} avaliações`.
 - assertVisible:
     id: "rating_id"
-    text: "3.5"
+    text: "3.5/5"
 - assertVisible:
     id: "amount_of_reviews_id"
+    text: "10 avaliações"
 - assertVisible:
     id: "location_id"
+    text: "São Paulo - SP"
+- assertVisible:
+    id: "distance_of_local_id"
+    text: "a 0.2 km"
 - takeScreenshot: search-place-details
 - stopRecording
