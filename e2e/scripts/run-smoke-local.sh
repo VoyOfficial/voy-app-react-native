@@ -17,9 +17,10 @@ if ! command -v adb >/dev/null 2>&1; then
 fi
 
 adb wait-for-device
-adb shell pm grant com.voy android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
-adb shell pm grant com.voy android.permission.ACCESS_COARSE_LOCATION 2>/dev/null || true
-# lon lat (Sao Paulo) — ignore failure on physical devices
+# Package must already be installed (yarn android / adb install).
+adb shell pm grant com.voy android.permission.ACCESS_FINE_LOCATION
+adb shell pm grant com.voy android.permission.ACCESS_COARSE_LOCATION
+# lon lat (Sao Paulo). Physical devices may lack emu; ignore only then.
 adb emu geo fix -46.6333 -23.5505 2>/dev/null || true
 
 mkdir -p e2e/artifacts

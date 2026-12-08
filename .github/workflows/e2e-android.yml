@@ -139,10 +139,12 @@ jobs:
           script: |
             set -eux
             adb wait-for-device
-            adb shell pm grant com.voy android.permission.ACCESS_FINE_LOCATION || true
-            adb shell pm grant com.voy android.permission.ACCESS_COARSE_LOCATION || true
-            adb emu geo fix -46.6333 -23.5505 || true
+            # Install first — pm grant needs the package present.
             adb install -r "${GITHUB_WORKSPACE}/android/app/build/outputs/apk/debug/app-debug.apk"
+            adb shell pm grant com.voy android.permission.ACCESS_FINE_LOCATION
+            adb shell pm grant com.voy android.permission.ACCESS_COARSE_LOCATION
+            # lon lat (Sao Paulo). Fail the job if the emulator cannot fix geo.
+            adb emu geo fix -46.6333 -23.5505
             mkdir -p "${GITHUB_WORKSPACE}/e2e/artifacts"
             maestro test \
               --config "${GITHUB_WORKSPACE}/e2e/config.yaml" \

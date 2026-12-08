@@ -1,19 +1,19 @@
 appId: com.voy
 ---
 - startRecording: smoke-home-search
+# Fix coords before launch: Home reads location once on mount.
+- setLocation:
+    latitude: -23.5505
+    longitude: -46.6333
 - launchApp:
     clearState: true
     permissions:
       all: allow
-- setLocation:
-    latitude: -23.5505
-    longitude: -46.6333
+# search_button_id only mounts after location + lists succeed (not during finding/error).
 - extendedWaitUntil:
     visible:
-      id: "home_container_id"
+      id: "search_button_id"
     timeout: 120000
-- assertVisible:
-    id: "search_button_id"
 - tapOn:
     id: "search_button_id"
 - extendedWaitUntil:

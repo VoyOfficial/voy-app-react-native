@@ -70,11 +70,14 @@ yarn e2e:maestro:smoke
 # or: sh e2e/scripts/run-smoke-local.sh
 ```
 
-Grant location + fix coords if the Home screen stays on `finding`/`error`:
+Install the APK first, then grant location and fix coords **before** launching the smoke (Home reads geo once on mount; the flow waits on `search_button_id`, which only appears after a successful load):
 
 ```bash
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant com.voy android.permission.ACCESS_FINE_LOCATION
+adb shell pm grant com.voy android.permission.ACCESS_COARSE_LOCATION
 adb emu geo fix -46.6333 -23.5505
+yarn e2e:maestro:smoke
 ```
 
 ## Related rules
