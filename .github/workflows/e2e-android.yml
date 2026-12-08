@@ -158,6 +158,8 @@ jobs:
             kill "$(cat e2e-mock.pid)" 2>/dev/null || true
           fi
 
+      # Do not upload the debug APK: it embeds google-services.json (secret or dummy).
+      # Evidence for reviewers is Maestro screenshots / recording / JUnit only.
       - name: Upload Maestro artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -166,6 +168,5 @@ jobs:
           path: |
             e2e/artifacts/**
             e2e-mock.log
-            android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: warn
           retention-days: 14
