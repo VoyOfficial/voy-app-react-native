@@ -1,130 +1,105 @@
-# Lean Plan — Tela de busca: voltar, dropdown e filtros (#98)
+# Lean Plan — Spike E2E Maestro + emulador Android no GHA (#110)
 
-**Issue:** [#98](https://github.com/VoyOfficial/voy-app-react-native/issues/98)  
-**Grill:** domínio já existente. Ordenação é uma escolha. Filtro são vários tipos. O botão à direita do campo de busca abre o painel. Cada seção abre a própria lista de opções. O voltar fica à esquerda do campo de busca.
-
-`specs/lean/checks.md` prova os critérios deste plano.
+**Issue:** [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110)  
+**Grill:** quem revisa PR precisa de evidência visual sem rodar o app local. Maestro + AVD no GitHub Actions free; sem device farm; sem iOS; E2E ainda não vira gate bloqueante.
 
 ## 1. Problem
 
-Quem pesquisa um lugar não tem como voltar pelo lado esquerdo do header. A escolha de ordenação e de filtro não entra na busca: `SearchFactory` fixa `Ordination.Closer` e `[Filter.Entertainment]`, e o modal guarda a seleção só no próprio estado.
+Review e desenvolvimento dependem de alguém subir o app na máquina para validar o caminho crítico Home → Search. Não há framework E2E nem workflow de emulador no CI (`.github/` só tem docs; zero workflows). A pirâmide já reserva a camada E2E (`validation-pyramid.mdc` / `testing-workflow.mdc` / Gate 2 do DoD), mas ela está suspensa.
 
-Hoje ordenação e filtro já usam o painel existente (`FilterModal`). `OrderOptionsWrapper` e `FilterOptionsWrapper` são `View` no fluxo do painel (`showOrderList` / `showFilterList`): o toque monta ou desmonta a lista dentro do painel. A UI do painel permanece a que já existia (sem menus flutuantes sobre a lista).
-
-O que muda: o header fica voltar → campo de busca → filtro; o botão de opções abre o painel de ordenação e filtro; dentro do painel, a ordenação e o filtro abrem as próprias listas; o próximo envio da busca manda a ordenação e os tipos selecionados. A listagem de lugares que já existe permanece.
+O que muda: um smoke Maestro versionado, rodando sozinho em emulador Android no GitHub Actions, com artifact (vídeo/screenshot) e API determinística — sem Render free e sem device farm. Unit + integration seguem como gates; E2E neste spike é evidência opcional/não bloqueante.
 
 ## 2. Flow
 
-### Voltar
+### Smoke feliz (único fluxo do PR)
 
-1. Trigger: toque no botão à esquerda do campo de busca.
-2. `useSearch` chama o `goBack` injetado (`Actions.goBack`, o mesmo de Place List e Place Details).
-3. Outcome: a stack volta para Home, que é quem abre `Search`.
-4. O header nativo da rota continua sem botão de voltar, para não aparecer dois.
+1. Trigger: push/PR (ou `workflow_dispatch`) dispara o workflow E2E Android.
+2. CI sobe mock HTTP local (contrato atual `…/api/registration/v1/…`), gera APK debug com `API_URL` apontando para o host do emulador (`10.0.2.2`), sobe AVD, instala o APK, instala Maestro.
+3. Emulador: permissão de localização concedida + posição fixa (`adb emu geo fix` ou equivalente Maestro).
+4. App abre → Home sai de `finding` → `home_container_id` visível e `search_button_id` tocável (listas mockadas de recommendations/places evitam `error`).
+5. Toque em `search_button_id` → tela Search (`search_input_id`).
+6. Digita query → `pressKey: Enter` / submit → `RemoteSearchPlaces` POST em `/v1/places/search` no mock → `list_card_0_id` aparece.
+7. Outcome: Maestro verde; workflow publica artifact (vídeo e/ou screenshots + report), sucesso ou falha.
 
-### Abrir o painel
+### Vazio
 
-1. Trigger: toque no botão de opções, que já existe.
-2. Abre o painel de ordenação e filtro. O campo de busca continua visível.
-3. As duas listas nascem fechadas. Fechar o painel fecha as duas.
-4. A lista de cards continua no lugar. O painel não entra no fluxo da `CardList`.
+- Mock de search responde `204` ou `{ places: [] }` → Search não monta `list_card_0_id`. Fora do smoke do PR (opcional depois).
 
-### Lista de ordenação (uma escolha)
+### Erro
 
-1. Trigger: toque em "Ordenar por", dentro do painel.
-2. A lista de opções aparece no fluxo do painel (View montada/desmontada).
-3. As opções são os valores de `Ordination`: "Mais avaliados", "Mais comentados", "Mais próximo".
-4. Escolher uma atualiza o selecionado e fecha a lista.
-5. Abrir esta lista fecha a de filtro.
-
-### Lista de filtro (várias escolhas)
-
-1. Trigger: toque em "Filtrar por", dentro do painel.
-2. A lista aparece no fluxo do painel, com os valores de `Filter`.
-3. Cada toque marca ou desmarca o tipo. A lista continua aberta.
-4. Abrir esta lista fecha a de ordenação.
-
-### Buscar e listar
-
-Hoje a listagem já existe e este plano a mantém:
-
-1. `searchValue !== ''` mostra `CardList` com `placeList` (`search.tsx`).
-2. `placeList` só recebe lugares quando `searchTo` termina. O retorno vira cards (`título`, imagem, local, distância, avaliações, nota) via `ListCard`.
-3. Campo vazio esconde a lista. HTTP 204 ou falha zeram `placeList`. Sem tela nova de erro.
-
-O disparo de hoje também permanece. Não há busca por letra:
-
-1. `onChangeText` só grava o texto (`changeSearch`). Não chama o serviço.
-2. `searchTo` roda no submit do teclado (`onSubmitEditing`).
-3. O ícone de lupa não tem `onPress`.
-4. Não há debounce, não há mínimo de 3 caracteres e não há busca enquanto a pessoa digita.
-
-Neste fluxo, o submit lê a ordenação e os tipos selecionados naquele momento, busca a coordenada (`LocationService`) e chama `searchPlaces.search`. `RemoteSearchPlaces` já coloca `{ types, ordination }` no body. A camada `data` não muda.
-
-Sem interação no painel, a primeira busca envia `Ordination.MostRated` ("Mais avaliados") e `types: []`. O body de filtro é opcional no contrato da #95. Trocar ordenação ou filtro não dispara outra busca. O envio novo acontece no próximo submit.
+- Localização negada ou geo ausente → Home fica em `error` (`useHome`); smoke falha cedo se permissão/geo não forem armados no harness.
+- Mock fora do ar / URL errada → Home em erro ou Search com lista vazia; Maestro falha na asserção do card.
+- Build APK / AVD / Maestro quebram → job falha e ainda tenta subir artifact parcial quando existir.
 
 ## 3. Impact
 
-**Bounded context:** tela Search. Um módulo.
+**Bounded context:** harness E2E + CI. Não é feature de produto em `domain`/`data`/`presentation`. Um módulo de infra de validação.
 
 | Layer | Mudança |
 |-------|---------|
-| `domain` | Nenhuma. `FilterParam`, `Filter` e `Ordination` continuam o contrato. |
-| `data` | Nenhuma. `RemoteSearchPlaces` já envia o body. |
-| `presentation` | Botão voltar; painel de ordenação e filtro com listas no fluxo do painel; `useSearch` como fonte do `FilterParam` enviado. A `CardList` da busca permanece. |
-| `main/factories` | `searchFactory` deixa de fixar o parâmetro da requisição e injeta `goBack`. |
+| `domain` | Nenhuma. |
+| `data` | Nenhuma no app. Mock CI fala o contrato que `RemoteSearchPlaces` / listagens já consomem (`ApiNearbyPlace` / `NearbyPlacesResponse`). |
+| `presentation` | Nenhuma, salvo gap de `testID` descoberta no smoke (só o mínimo; selectors só via `testID` existentes). |
+| Harness / CI / docs | Pasta `e2e/`, workflow GHA, mock determinístico, rules da pirâmide, script local opcional, nota no PR template. |
 
-**Arquivos**
+**Arquivos (previstos)**
 
-- Change: `src/presentation/search/search.tsx`, `styles.ts`, `useSearch.tsx`, `modal/index.tsx`, `modal/styles.ts`, `model/Filter.ts`, `src/main/factories/presentation/searchFactory.tsx`
-- Testes: `tests/presentation/search/index.spec.tsx`, `useSearch.spec.tsx`, `modal/index.spec.tsx`, `model/Filter.spec.ts`
+- Add: `e2e/README.md`, `e2e/flows/smoke-home-search.yaml` (nome final livre), opcional `e2e/config.yaml`
+- Add: mock E2E alinhado ao v1 (adaptar `server.js`/`db.json` **ou** stub dedicado sob `e2e/mock/` — o `server.js` atual não cobre `/v1/places/search` nem o shape `ApiNearbyPlace`; ADR 0002 já descontinuou esse mock como fonte de verdade)
+- Add: `.github/workflows/e2e-android.yml` (build APK isolado do run Maestro quando fizer sentido; cache Gradle/AVD)
+- Add: `.cursor/rules/e2e-testing.mdc`
+- Change: `.cursor/rules/validation-pyramid.mdc`, `testing-workflow.mdc`, `definition-of-done.mdc` (E2E existe, **ainda não** bloqueia merge; documentar caminho até virar Gate 2)
+- Change: `.github/pull_request_template.md` (onde baixar artifact)
+- Add (opcional): script/`yarn` command local para o mesmo smoke no emulador da máquina
+- Android debug: cleartext / network config se o mock for HTTP em `10.0.2.2`; injeção de `google-services.json` via secret do Actions (arquivo gitignored hoje)
 
-**Fora:** `getScreensStack.tsx` (o voltar é da tela, não do header nativo), `remoteSearchPlaces.ts`, biblioteca nova de dropdown, menus flutuantes sobre a lista, `src/shared/`, migração para `src/features/`, busca enquanto digita (debounce, mínimo de 3 caracteres, disparo sem submit).
+**Fora:** iOS, Appium, device farm, Render como backend do E2E, suite ampla, promover E2E a gate obrigatório do DoD, mudança de contrato da API de produto.
 
 ## 4. Relations
 
 Reusar:
 
-- `Icon` `arrow_left` e `Actions.goBack`
-- `Filter` e `Ordination` (`src/domain/enums`) como texto visível e valor enviado
-- `FilterParam` e `SearchPlaces`
-- `useSearch`, `FilterModal` e o model `Filter`
-- `LocationService` no caminho atual de busca
+- `testID`s estáveis: `home_container_id`, `search_button_id`, `search_input_id`, `list_card_0_id` (+ `search_container_id` se útil)
+- Navegação Home → Search (`useHome.search` → `navigate('Search')`)
+- `RemoteSearchPlaces` + `apiEndpoints.search()` (`POST …/v1/places/search?place&latitude&longitude`)
+- Listagens Home: `apiEndpoints.recommendations()` / `places()` para sair de loading/error
+- `GeolocationAdapter` (permissão Android + `getCurrentPosition`) — harness arma permissão + geo no AVD
+- Shape `ApiNearbyPlace` / fixtures de teste existentes como modelo do mock
+- Pirâmide e DoD já descrevem o lugar do E2E; só atualizar o status “não configurado”
 
-O model `Filter` monta as listas a partir dos enums, para o rótulo ser o valor do POST. Some com isso a divergência atual ("Distância" / "Cafeterias" / "Esportes" contra "Mais próximo" / "Cafeteiras" / "Esporte").
-
-Não criar use case, hook compartilhado, componente em `src/shared/` nem dependência de dropdown. Só a Search consome isso.
+Não criar: UseCase, hook, componente em `src/shared/`, Appium, Detox, Playwright como substituto.
 
 ## 5. Surface
 
-- Header: voltar à esquerda, campo de busca no centro, botão de opções à direita do campo.
-- O botão de opções abre o painel de ordenação e filtro, com o campo de busca visível. Ordenação e filtro ficam dentro dele, cada um com a própria lista no fluxo do painel.
-- "Ordenar por" é uma lista de uma escolha. "Filtrar por" é uma lista de várias.
-- A lista de lugares continua aparecendo depois que a busca retorna.
-- O submit do teclado envia a seleção atual. Digitar sozinho não busca.
+- **Caller:** GitHub Actions (PR smoke curto 1 flow; `workflow_dispatch` para rerun) e, opcionalmente, dev local via comando yarn/script.
+- **Usuário do artifact:** revisor do PR baixa vídeo/screenshot do run Actions (documentado no template/README/`e2e-testing.mdc`).
+- **App sob teste:** debug APK Android; fluxo visível Home → Search → card de resultado; sem UI nova de produto.
 
 ## 6. Landing
 
 | Quê | Onde |
 |-----|------|
-| View, listas e ViewModel | `src/presentation/search/` |
-| Composição (`goBack`, use case, location) | `src/main/factories/presentation/searchFactory.tsx` |
-| Contrato já existente | `src/domain/params/filterParam.ts`, `src/domain/enums/` |
-| POST já existente | `src/data/useCases/remoteSearchPlaces.ts` (sem edição) |
+| Flows Maestro + README E2E | `e2e/` (raiz do repo) |
+| Mock determinístico do smoke | `e2e/mock/` (preferência) ou adaptação explícita de `server.js` **somente** se passar a falar o contrato v1 |
+| Workflow CI | `.github/workflows/e2e-android.yml` |
+| Guia Maestro do repo | `.cursor/rules/e2e-testing.mdc` |
+| Status na pirâmide / DoD | `.cursor/rules/validation-pyramid.mdc`, `testing-workflow.mdc`, `definition-of-done.mdc` |
+| Evidência no PR | `.github/pull_request_template.md` |
+| App product code | sem landing em `src/features` / `src/shared` neste spike |
+
+Shared (`src/shared`) não recebe nada: segundo consumidor de produto não existe; o harness é transversal na raiz.
 
 ## 7. Criteria
 
-1. O header renderiza voltar → campo de busca → filtro; o voltar chama `goBack`. **Prova:** teste da tela Search.
-2. "Ordenar por" e "Filtrar por" ficam dentro do painel, com o campo de busca visível. A lista de cards continua montada. **Prova:** teste da tela Search.
-3. "Ordenar por" abre as três opções de `Ordination`, a escolha fica selecionada e a lista fecha. "Filtrar por" marca e desmarca vários tipos com a lista aberta. **Prova:** teste do modal.
-4. A primeira busca, sem mexer no painel, envia `ordination: Ordination.MostRated` e `types: []`. **Prova:** `useSearch.spec.tsx`.
-5. Depois de mudar ordenação e tipos, o submit envia esse `FilterParam`, e não `Closer` + `[Entertainment]`. **Prova:** `useSearch.spec.tsx` com `SearchPlaces` fake.
-6. Os rótulos das opções são os valores dos enums. **Prova:** `Filter.spec.ts`.
-7. O body do POST continua `{ types, ordination }` quando o use case é chamado. **Prova:** `remoteSearchPlaces.spec.ts` existente, sem alteração de produção.
-8. Com texto no campo e `searchTo` resolvido, a `CardList` mostra os lugares retornados. Campo vazio não mostra a lista. **Prova:** teste da tela Search com `placeList` preenchida e vazia.
-9. Digitar 1, 2 ou 3 caracteres não chama `searchPlaces.search`. Só o submit do teclado chama. **Prova:** `useSearch.spec.tsx` (`changeSearch` não dispara busca).
-10. Check manual: o header fica voltar → busca → filtro; o painel de ordenação e filtro usa a UI existente (listas no fluxo do painel); uma busca após trocar ordenação e tipos mostra esses valores no body e os cards na lista.
+1. Existe ≥1 flow Maestro versionado em `e2e/` cobrindo Home → Search → resultado (`list_card_0_id`), só com selectors `testID`. **Prova:** arquivo no repo + run Maestro.
+2. Workflow GHA sobe AVD Android, instala APK debug e roda o smoke sem passo manual. **Prova:** run do workflow verde no Actions.
+3. Run (sucesso e, se possível, falha) publica artifact com evidência visual (vídeo e/ou screenshots ± report). **Prova:** artifact no run do workflow.
+4. O smoke não chama `ms-registration` / Render; APK aponta para mock local determinístico no contrato v1. **Prova:** `API_URL` do job + implementação do mock; ausência de dependência de rede no host prod.
+5. README em `e2e/` + `.cursor/rules/e2e-testing.mdc` explicam como adicionar flow e onde pegar a evidência do CI; pirâmide/DoD/testing-workflow registram E2E presente mas **não** gate bloqueante. **Prova:** diff dos docs + checklist manual de leitura.
+6. `yarn test` e `yarn test:integration` continuam verdes; merge não exige E2E verde por padrão neste spike. **Prova:** suites atuais + workflow marcado como não-required / não bloqueante no branch protection (ou equivalente documentado no PR do spike).
 
 ---
 
-**Stop.** Aguardando revisão humana. Próximo passo após aceite: `/speckit.lean-checks`.
+**Stop.** Aguardando revisão humana. Próximo passo após aceite: `/speckit.lean-checks` (em seguida implementar só com `plan.md` + `checks.md` numa janela nova).
+
+`specs/lean/checks.md` ainda refere a issue #98; será regenerado no lean-checks desta issue.
