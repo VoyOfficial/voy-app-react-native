@@ -1,0 +1,44 @@
+---
+alwaysApply: false
+description: Maestro E2E conventions for Voy Android (smoke, mock, CI artifacts). Load when adding or changing e2e/ flows or the e2e-android workflow.
+---
+
+# E2E Testing (Maestro / Android)
+
+> Spike [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110). iOS and device farms are out of scope.
+
+## Tooling
+
+- **Runner:** Maestro (YAML flows under `e2e/flows/`)
+- **App id:** `com.voy`
+- **CI:** `.github/workflows/e2e-android.yml` on Ubuntu + KVM AVD (`reactivecircus/android-emulator-runner`)
+- **API:** `e2e/mock/server.js` on `0.0.0.0:8080` — APK uses `API_URL=http://10.0.2.2:8080/api/registration`
+
+## Selectors
+
+- Use **only** React Native `testID` values (`id: "…"` in Maestro).
+- Stable ids already in the smoke: `home_container_id`, `search_button_id`, `search_input_id`, `list_card_0_id`, `search_container_id`.
+- No text / xpath / coordinate taps unless a `testID` is impossible (then add the smallest presentation `testID`).
+
+## Smoke (PR)
+
+- One happy path: Home → Search → result card (`e2e/flows/smoke-home-search.yaml`).
+- Grant location + fix geo before asserting Home (`permissions: all: allow`, `setLocation`, and/or `adb emu geo fix`).
+- Keep PR suite short. Expand via `workflow_dispatch` / nightly in a later issue.
+
+## Evidence
+
+- CI uploads artifact `maestro-e2e-android` on success **and** failure.
+- Reviewers: PR → Actions → download artifact (also noted in `.github/pull_request_template.md`).
+- Local debug: `yarn e2e:mock` + install debug APK with mock `API_URL` + `yarn e2e:smoke:local`.
+
+## Gate policy (this spike)
+
+- Unit + integration remain the merge gates (`yarn test`, `yarn test:integration`).
+- Maestro is **present but not required** for merge. Do not add `e2e-android` to branch-protection required checks until a follow-up promotes Gate 2 in `definition-of-done.mdc`.
+- Path to Gate 2: stabilize smoke → mark workflow required → flip DoD Gate 2 to blocking → keep `--skip-e2e` only for exceptional docs-only work.
+
+## Related
+
+- `e2e/README.md` — operator guide
+- `validation-pyramid.mdc` / `testing-workflow.mdc` / `definition-of-done.mdc`

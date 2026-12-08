@@ -42,13 +42,15 @@ yarn test:integration
 
 ---
 
-### Gate 2: E2E (N/A por enquanto) 🚧
+### Gate 2: E2E (presente, opcional neste spike) 🚧
 
-O projeto ainda nao tem framework de E2E configurado. Este gate fica **suspenso** ate que um framework seja adotado.
+Maestro + AVD no GitHub Actions (`e2e/`, `.github/workflows/e2e-android.yml`, guia em `e2e-testing.mdc`).
 
-Quando E2E for configurado:
-- Criar `.cursor/rules/e2e-testing.mdc`
-- Reativar este gate como BLOCKING (final gate)
+**Neste spike (#110):** Gate 2 **nao bloqueia** merge. O job `e2e-android` e evidencia (artifact); nao adicionar como required check na branch protection.
+
+Quando promover a gate final (issue seguinte):
+- Exigir o check `e2e-android` na protection da branch
+- Tornar este gate BLOCKING aqui e em `testing-workflow.mdc` / `validate-dod.sh`
 
 ---
 
@@ -154,7 +156,7 @@ Hooks = **preventivo** (fast feedback, automatico). DoD = **gate final**. O pre-
 Flags: `--skip-tests` (so lint, typecheck e `yarn test`), `--skip-e2e`, `--e2e-file`, `--e2e-release`, `--help`.
 Exit codes: `0` gates ativos ok, `1` gate bloqueante falhou, `2` argumento invalido.
 
-`yarn test:integration` roda sempre, inclusive com `--skip-tests`. Gate 2 fica suspenso (sem framework de E2E). Gate 3 e Gate 5 sao orientados: o script imprime o que rodar e nao falha sozinho.
+`yarn test:integration` roda sempre, inclusive com `--skip-tests`. Gate 2 (Maestro) existe no CI mas continua **opcional** neste spike — o script nao falha se o workflow E2E nao rodou localmente. Gate 3 e Gate 5 sao orientados: o script imprime o que rodar e nao falha sozinho.
 
 ### Metodo 2: Checklist manual
 
@@ -182,7 +184,7 @@ Exit codes: `0` gates ativos ok, `1` gate bloqueante falhou, `2` argumento inval
 
 ```
 ✅ Gate 1: yarn test --coverage e yarn test:integration executados e verdes
-🚧 Gate 2: E2E (N/A por enquanto)
+🚧 Gate 2: E2E Maestro presente no CI, ainda opcional (nao bloqueia merge)
 ✅ Gate 3: Code Review aprovado
 ✅ Gate 4: Docs Obsidian completa
 ✅ Gate 5: PR criado + Issue atualizada
