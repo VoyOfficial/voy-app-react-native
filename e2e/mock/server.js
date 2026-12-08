@@ -69,11 +69,6 @@ const handleRequest = async (req, res, options = {}) => {
     return { statusCode: 200, path };
   }
 
-  if (method === 'GET' && path === `${BASE}/places`) {
-    send(res, 200, { places: fixtures.places });
-    return { statusCode: 200, path };
-  }
-
   if (method === 'POST' && path === `${BASE}/places/search`) {
     try {
       await readBody(req);
@@ -82,6 +77,21 @@ const handleRequest = async (req, res, options = {}) => {
       return { statusCode: 400, path };
     }
     send(res, 200, { places: fixtures.searchResults });
+    return { statusCode: 200, path };
+  }
+
+  // Exact list route before /places/:id
+  if (method === 'GET' && path === `${BASE}/places`) {
+    send(res, 200, { places: fixtures.places });
+    return { statusCode: 200, path };
+  }
+
+  const placeDetailsMatch = path.match(
+    new RegExp(`^${BASE}/places/([^/]+)$`),
+  );
+  if (method === 'GET' && placeDetailsMatch) {
+    const placeId = decodeURIComponent(placeDetailsMatch[1]);
+    send(res, 200, fixtures.getPlaceDetails(placeId));
     return { statusCode: 200, path };
   }
 

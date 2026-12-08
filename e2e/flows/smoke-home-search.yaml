@@ -1,7 +1,6 @@
 appId: com.voy
 ---
 - startRecording: smoke-home-search
-# Fix coords before launch: Home reads location once on mount.
 - setLocation:
     latitude: -23.5505
     longitude: -46.6333
@@ -9,11 +8,17 @@ appId: com.voy
     clearState: true
     permissions:
       all: allow
-# search_button_id only mounts after location + lists succeed (not during finding/error).
 - extendedWaitUntil:
     visible:
       id: "search_button_id"
     timeout: 120000
+# Home lists are populated (recommendations / descobrir).
+- assertVisible:
+    id: "list_card_0_id"
+- assertVisible:
+    id: "title_id"
+    text: "E2E Spot Recomendado"
+- takeScreenshot: smoke-home-lists
 - tapOn:
     id: "search_button_id"
 - extendedWaitUntil:
@@ -28,5 +33,15 @@ appId: com.voy
     visible:
       id: "list_card_0_id"
     timeout: 60000
+# Card data matches mock searchResults[0]
+- assertVisible:
+    id: "title_0_id"
+    text: "E2E Search Result"
+- assertVisible:
+    id: "rating_0_id"
+    text: "3.5"
+- assertVisible:
+    id: "distance_of_local_0_id"
+    text: "0.2 km"
 - takeScreenshot: smoke-home-search-result
 - stopRecording

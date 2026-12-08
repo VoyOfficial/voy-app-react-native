@@ -1,0 +1,80 @@
+appId: com.voy
+---
+- startRecording: search-filter-order
+- setLocation:
+    latitude: -23.5505
+    longitude: -46.6333
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "search_button_id"
+    timeout: 120000
+- tapOn:
+    id: "search_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "search_input_id"
+    timeout: 60000
+- tapOn:
+    id: "filter_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "filter_panel_id"
+    timeout: 30000
+- assertVisible:
+    id: "filter_modal_id"
+- assertVisible:
+    id: "order_by_selected_id"
+    text: "Mais avaliados"
+- tapOn:
+    id: "order_by_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "order_options_id"
+    timeout: 15000
+- assertVisible:
+    id: "order_button_0_id"
+- assertVisible:
+    id: "order_button_1_id"
+- assertVisible:
+    id: "order_button_2_id"
+- tapOn:
+    id: "order_button_2_id"
+- assertVisible:
+    id: "order_by_selected_id"
+    text: "Mais próximo"
+- takeScreenshot: search-order-closer
+- tapOn:
+    id: "filter_by_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "filter_options_id"
+    timeout: 15000
+- assertVisible:
+    id: "filter_button_0_id"
+- assertVisible:
+    id: "filter_button_1_id"
+- tapOn:
+    id: "filter_button_0_id"
+- assertVisible:
+    id: "filter_selection_icon_0_id"
+- takeScreenshot: search-filter-restaurants
+# Close panel and run search with the selection applied on next submit.
+- tapOn:
+    id: "filter_button_id"
+- tapOn:
+    id: "search_input_id"
+- inputText: "cafe"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "list_card_0_id"
+    timeout: 60000
+- assertVisible:
+    id: "title_0_id"
+    text: "E2E Search Result"
+- takeScreenshot: search-filter-order-results
+- stopRecording

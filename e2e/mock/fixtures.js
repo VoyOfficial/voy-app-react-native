@@ -140,9 +140,40 @@ const buildList = (names, idPrefix, factory) =>
     });
   });
 
+const places = buildList(PLACE_NAMES, 'e2e-place', place);
+const recommendations = buildList(REC_NAMES, 'e2e-rec', recommendation);
+const searchResults = buildList(SEARCH_NAMES, 'e2e-search', place);
+
+const allNearby = [...places, ...recommendations, ...searchResults];
+
+const getPlaceDetails = (id) => {
+  const match =
+    allNearby.find((item) => String(item.googlePlaceId) === String(id)) ||
+    searchResults[0];
+
+  return {
+    googlePlaceId: match.googlePlaceId,
+    name: match.name,
+    about: `${match.name} — detalhes E2E determinísticos para validação visual.`,
+    address: match.address,
+    fullLocation: match.address,
+    city: 'São Paulo',
+    state: 'SP',
+    rating: match.rating,
+    userRatingsTotal: match.userRatingsTotal,
+    distanceFromUserLocation: match.distanceFromUserLocation,
+    contact: '+55 11 3000-0000',
+    businessHoursSummary: ['Seg-Sex 09:00-18:00'],
+    photos: [],
+    gallerySummaryImages: [],
+    photoOfReviewProfiles: [],
+  };
+};
+
 module.exports = {
   LIST_SIZE,
-  places: buildList(PLACE_NAMES, 'e2e-place', place),
-  recommendations: buildList(REC_NAMES, 'e2e-rec', recommendation),
-  searchResults: buildList(SEARCH_NAMES, 'e2e-search', place),
+  places,
+  recommendations,
+  searchResults,
+  getPlaceDetails,
 };

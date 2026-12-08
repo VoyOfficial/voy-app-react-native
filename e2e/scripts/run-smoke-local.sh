@@ -29,4 +29,4 @@ maestro test \
   --format junit \
   --output e2e/artifacts/report.xml \
   --test-output-dir e2e/artifacts \
-  e2e/flows/smoke-home-search.yaml
+  e2e/flows

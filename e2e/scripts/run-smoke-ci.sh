@@ -15,9 +15,10 @@ adb shell pm grant com.voy android.permission.ACCESS_COARSE_LOCATION
 adb emu geo fix -46.6333 -23.5505
 
 mkdir -p "${ARTIFACTS}"
+# Run every flow under e2e/flows/ (Home lists, search card data, filter/order, place details).
 maestro test \
   --config "${ROOT}/e2e/config.yaml" \
   --format junit \
   --output "${ARTIFACTS}/report.xml" \
   --test-output-dir "${ARTIFACTS}" \
-  "${ROOT}/e2e/flows/smoke-home-search.yaml"
+  "${ROOT}/e2e/flows"

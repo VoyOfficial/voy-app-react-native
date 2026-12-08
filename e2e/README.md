@@ -12,12 +12,19 @@ Spike [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110): sm
 | `e2e/ci/google-services.json` | Dummy Firebase file so CI can assemble debug without the gitignored real file |
 | `e2e/scripts/run-smoke-local.sh` | Optional local harness |
 
+## Flows (PR suite)
+
+| Flow | Covers |
+|------|--------|
+| `smoke-home-search.yaml` | Home lists + Search results with title/rating/distance from mock |
+| `search-filter-order.yaml` | Filter panel: order (`Mais próximo`) + filter type (`Restaurantes`) then search |
+| `search-place-details.yaml` | Tap search card → Place Details title/description/rating |
+
 ## Selectors in use
 
-- `home_container_id`
-- `search_button_id`
-- `search_input_id`
-- `list_card_0_id`
+- Home / Search: `search_button_id`, `search_input_id`, `list_card_0_id`, `title_0_id`, `rating_0_id`, `distance_of_local_0_id`
+- Filter: `filter_button_id`, `filter_panel_id`, `order_by_button_id`, `order_options_id`, `order_button_*_id`, `filter_by_button_id`, `filter_options_id`, `filter_button_*_id`
+- Details: `place_details_container_id`, `title_id`, `description_id`, `rating_id`
 
 Do not add text/xpath selectors. If a screen lacks a `testID`, add the minimum one in presentation and keep the flow on ids.
 
@@ -37,6 +44,7 @@ Base URL the app must use: `{API_URL}` where `API_URL` ends with `/api/registrat
 | GET | `/v1/places/recommendations?latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
 | GET | `/v1/places?latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
 | POST | `/v1/places/search?place&latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
+| GET | `/v1/places/:id` | Place details payload for Place Details screen |
 
 Start: `yarn e2e:mock` (listens on `0.0.0.0:8080` by default; override with `E2E_MOCK_PORT`).
 

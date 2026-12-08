@@ -105,6 +105,18 @@ describe('E2E mock server (registration v1)', () => {
     expect(fixtures.searchResults[19].name).toBe('E2E Cafe Consolacao');
   });
 
+  test('GET place details by id returns deterministic details', async () => {
+    const placeId = fixtures.searchResults[0].googlePlaceId;
+    const req = createMockReq('GET', `${BASE}/places/${placeId}`);
+    const res = createMockRes();
+
+    await handleRequest(req, res, { port: 8080 });
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body)).toEqual(fixtures.getPlaceDetails(placeId));
+    expect(JSON.parse(res.body).name).toBe('E2E Search Result');
+  });
+
   test('unknown route is 404', async () => {
     const req = createMockReq('GET', '/api/registration/v1/unknown');
     const res = createMockRes();
