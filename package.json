@@ -23,7 +23,10 @@
     "precommit": "lint-staged",
     "web": "react-scripts start",
     "postinstall": "patch-package",
-    "server": "node server.js"
+    "server": "node server.js",
+    "e2e:mock": "node e2e/mock/server.js",
+    "e2e:maestro:smoke": "maestro test --config e2e/config.yaml e2e/flows/smoke-home-search.yaml",
+    "e2e:smoke:local": "sh e2e/scripts/run-smoke-local.sh"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [

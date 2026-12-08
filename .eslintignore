@@ -4,4 +4,5 @@ jest.config.js
 jest.setup.js
 index.native.js
 /coverage
-*.d.ts  
+*.d.ts
+e2e/  

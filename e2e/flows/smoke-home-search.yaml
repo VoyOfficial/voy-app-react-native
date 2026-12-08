@@ -1,0 +1,32 @@
+appId: com.voy
+---
+- startRecording: smoke-home-search
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- setLocation:
+    latitude: -23.5505
+    longitude: -46.6333
+- extendedWaitUntil:
+    visible:
+      id: "home_container_id"
+    timeout: 120000
+- assertVisible:
+    id: "search_button_id"
+- tapOn:
+    id: "search_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "search_input_id"
+    timeout: 60000
+- tapOn:
+    id: "search_input_id"
+- inputText: "cafe"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "list_card_0_id"
+    timeout: 60000
+- takeScreenshot: smoke-home-search-result
+- stopRecording

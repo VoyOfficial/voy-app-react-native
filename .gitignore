@@ -89,6 +89,10 @@ stryker.log
 CONTEXT.md
 CURRENT_WORK.md
 
+### Maestro local / CI output
+e2e/artifacts/
+e2e-mock.log
+
 ### Env active file + secret overrides (packages .env.local / .env.prod stay versioned)
 .env
 .env.secrets
