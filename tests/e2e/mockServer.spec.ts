@@ -87,7 +87,7 @@ describe('E2E mock server (registration v1)', () => {
     const body = JSON.parse(res.body);
     expect(body.places).toHaveLength(fixtures.LIST_SIZE - fixtures.PAGE_SIZE);
     expect(body.nextPageToken).toBeUndefined();
-    expect(body.places[0].name).toBe('E2E Cafe Specialty');
+    expect(body.places[0].name).toBe('E2E Sushi House');
   });
 
   test('GET places returns first page + nextPageToken', async () => {
@@ -120,7 +120,7 @@ describe('E2E mock server (registration v1)', () => {
     const body = JSON.parse(res.body);
     expect(body.places).toHaveLength(fixtures.LIST_SIZE - fixtures.PAGE_SIZE);
     expect(body.nextPageToken).toBeUndefined();
-    expect(body.places[0].name).toBe('E2E Padaria Aurora');
+    expect(body.places[0].name).toBe('E2E Parque das Flores');
   });
 
   test('POST search sorts by Mais avaliados and paginates', async () => {
@@ -156,7 +156,7 @@ describe('E2E mock server (registration v1)', () => {
     const body = JSON.parse(res.body);
     expect(body.places).toHaveLength(fixtures.LIST_SIZE - fixtures.PAGE_SIZE);
     expect(body.nextPageToken).toBeUndefined();
-    expect(body.places[0].name).toBe('E2E Cafe Pet Friendly');
+    expect(body.places[0].name).toBe('E2E Cafe Indie');
   });
 
   test('POST search adapts to Mais próximo and filter types', async () => {
@@ -188,8 +188,9 @@ describe('E2E mock server (registration v1)', () => {
       filtered.every((p: { category: string }) => p.category === 'Cafeteiras'),
     ).toBe(true);
     expect(filtered[0].name).toBe('E2E Cafe Busca 2');
-    expect(filtered).toHaveLength(fixtures.PAGE_SIZE);
-    expect(JSON.parse(filterRes.body).nextPageToken).toBe(fixtures.PAGE_2_TOKEN);
+    // Cafeteiras catalog has only 3 items (< PAGE_SIZE) → single page, no token.
+    expect(filtered).toHaveLength(3);
+    expect(JSON.parse(filterRes.body).nextPageToken).toBeUndefined();
 
     const ratedFilterReq = createMockReq(
       'POST',

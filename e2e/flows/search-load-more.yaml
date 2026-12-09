@@ -1,6 +1,5 @@
-# Short-page prefetch concatenates page 2 before first paint (PAGE_SIZE=2).
-# Mais avaliados → index 2 is E2E Cafe Pet Friendly. Do not swipe first: with 20
-# items the list is scrollable and UP swipes move title_2 off-screen.
+# Search scroll → loadMore: PAGE_SIZE=6 (Mais avaliados) then swipe to page-2
+# first card E2E Cafe Indie (title_6_id). Short-page prefetch must not run.
 appId: com.voy
 ---
 - startRecording: search-load-more
@@ -32,13 +31,17 @@ appId: com.voy
     timeout: 60000
 - assertVisible:
     id: "list_card_0_id"
+# Page 1 only — page-2 card must not be visible yet.
+- assertNotVisible:
+    id: "title_6_id"
 - takeScreenshot: search-load-more-page-1
-- extendedWaitUntil:
-    visible:
-      id: "title_2_id"
-      text: "E2E Cafe Pet Friendly"
+- scrollUntilVisible:
+    element:
+      id: "title_6_id"
+      text: "E2E Cafe Indie"
+    direction: DOWN
     timeout: 60000
 - assertVisible:
-    id: "list_card_2_id"
+    id: "list_card_6_id"
 - takeScreenshot: search-load-more-page-2
 - stopRecording

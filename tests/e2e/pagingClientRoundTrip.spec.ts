@@ -1,7 +1,7 @@
 /**
- * Client ↔ E2E-mock round trip for short-page prefetch.
- * Mirrors the three Maestro load-more flows without the emulator: real HTTP
- * (AxiosAdapter) + Remote* use cases + presentation hooks against e2e/mock.
+ * Client ↔ E2E-mock round trip for scroll-driven loadMore.
+ * PAGE_SIZE=6 exceeds short-page prefetch threshold, so hooks leave page 1
+ * alone until loadMore (Maestro scroll → onEndReached) runs.
  */
 import http from 'http';
 import { AddressInfo } from 'net';
@@ -52,7 +52,7 @@ const close = (server: http.Server): Promise<void> =>
     server.close((error) => (error ? reject(error) : resolve()));
   });
 
-describe('E2E mock client round-trip: short-page prefetch', () => {
+describe('E2E mock client round-trip: scroll loadMore', () => {
   let server: http.Server;
   let baseUrl: string;
   let httpClient: AxiosAdapter;
@@ -68,7 +68,7 @@ describe('E2E mock client round-trip: short-page prefetch', () => {
     await close(server);
   });
 
-  test('Search: page1+page2 titles match Maestro search-load-more', async () => {
+  test('Search: loadMore appends page-2 title_6 (E2E Cafe Indie)', async () => {
     const searchPlaces = new RemoteSearchPlaces(
       `${baseUrl}/places/search`,
       httpClient,
@@ -87,16 +87,20 @@ describe('E2E mock client round-trip: short-page prefetch', () => {
     await result.current.searchTo('cafe');
 
     await waitFor(() => {
-      expect(result.current.placeList.length).toBeGreaterThanOrEqual(4);
+      expect(result.current.placeList).toHaveLength(fixtures.PAGE_SIZE);
     });
-
-    // Maestro asserts title_0 then title_2 after short-page fill.
     expect(result.current.placeList[0].title).toBe('E2E Cafe Rooftop');
-    expect(result.current.placeList[2].title).toBe('E2E Cafe Pet Friendly');
-    expect(result.current.placeList[2].id).toBeTruthy();
+    expect(result.current.hasNextPage).toBe(true);
+
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.placeList.length).toBe(fixtures.LIST_SIZE);
+    });
+    expect(result.current.placeList[6].title).toBe('E2E Cafe Indie');
   });
 
-  test('PlaceList Descobrir: page2 first card is E2E Padaria Aurora', async () => {
+  test('PlaceList Descobrir: loadMore appends E2E Parque das Flores', async () => {
     const listPlaces = new RemoteListPlaces(
       `${baseUrl}/places`,
       httpClient,
@@ -119,13 +123,19 @@ describe('E2E mock client round-trip: short-page prefetch', () => {
     );
 
     await waitFor(() => {
-      expect(result.current.list.length).toBeGreaterThanOrEqual(4);
+      expect(result.current.list).toHaveLength(fixtures.PAGE_SIZE);
     });
+    expect(result.current.list[0].title).toBe('E2E Cafe Central');
 
-    expect(result.current.list[2].title).toBe('E2E Padaria Aurora');
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.list.length).toBe(fixtures.LIST_SIZE);
+    });
+    expect(result.current.list[6].title).toBe('E2E Parque das Flores');
   });
 
-  test('PlaceList Recomendações: page2 first card is E2E Cafe Specialty', async () => {
+  test('PlaceList Recomendações: loadMore appends E2E Sushi House', async () => {
     const listPlaces = new RemoteListPlaces(
       `${baseUrl}/places`,
       httpClient,
@@ -148,10 +158,16 @@ describe('E2E mock client round-trip: short-page prefetch', () => {
     );
 
     await waitFor(() => {
-      expect(result.current.list.length).toBeGreaterThanOrEqual(4);
+      expect(result.current.list).toHaveLength(fixtures.PAGE_SIZE);
     });
+    expect(result.current.list[0].title).toBe('E2E Spot Recomendado');
 
-    expect(result.current.list[2].title).toBe('E2E Cafe Specialty');
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.list.length).toBe(fixtures.LIST_SIZE);
+    });
+    expect(result.current.list[6].title).toBe('E2E Sushi House');
   });
 
   test('Remote clients request nextPageToken on page 2', async () => {
@@ -173,7 +189,7 @@ describe('E2E mock client round-trip: short-page prefetch', () => {
       page1.nextPageToken,
     );
     expect(page2.items.length).toBe(fixtures.LIST_SIZE - fixtures.PAGE_SIZE);
-    expect(page2.items[0].title).toBe('E2E Cafe Pet Friendly');
+    expect(page2.items[0].title).toBe('E2E Cafe Indie');
     expect(page2.nextPageToken).toBeUndefined();
   });
 });

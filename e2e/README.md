@@ -19,16 +19,16 @@ Spike [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110): sm
 | `smoke-home-search.yaml` | Home lists + Search results with title/rating/distance from mock |
 | `search-filter-order.yaml` | Re-search after changing order/filter; list adapts (Mais avaliados → Mais próximo → Cafeteiras) |
 | `search-place-details.yaml` | Tap search card → Place Details title/description/rating |
-| `search-load-more.yaml` | Search short-page prefetch → `title_2_id` (no swipe; list is already filled) |
-| `placelist-descobrir-load-more.yaml` | PlaceList Descobrir short-page prefetch → `title_2_id` |
-| `placelist-recommendations-load-more.yaml` | PlaceList Recomendações short-page prefetch → `title_2_id` |
+| `search-load-more.yaml` | Search scroll → `loadMore` → `title_6_id` (E2E Cafe Indie) |
+| `placelist-descobrir-load-more.yaml` | Descobrir scroll → `loadMore` → `title_6_id` (E2E Parque das Flores) |
+| `placelist-recommendations-load-more.yaml` | Recomendações scroll → `loadMore` → `title_6_id` (E2E Sushi House) |
 
 ## Selectors in use
 
 - Home / Search: `search_button_id`, `search_input_id`, `list_card_0_id`, `title_0_id`, `rating_0_id`, `distance_of_local_0_id`
 - Filter: `filter_button_id`, `filter_panel_id`, `order_by_button_id`, `order_options_id`, `order_button_*_id`, `filter_by_button_id`, `filter_options_id`, `filter_button_*_id`
 - Details: `place_details_container_id`, `title_id`, `description_id`, `rating_id`
-- PlaceList / infinite scroll: `see_all_button_id`, `onpress-see-all`, `place_list_screen_id`, `place_list_id`, `title_2_id`, `list_card_2_id`
+- PlaceList / infinite scroll: `see_all_button_id`, `onpress-see-all`, `place_list_screen_id`, `place_list_id`, `title_6_id`, `list_card_6_id`
 
 Do not add text/xpath selectors. If a screen lacks a `testID`, add the minimum one in presentation and keep the flow on ids.
 
@@ -43,7 +43,7 @@ Do not add text/xpath selectors. If a screen lacks a `testID`, add the minimum o
 
 Base URL the app must use: `{API_URL}` where `API_URL` ends with `/api/registration`.
 
-Catalog size is 20 (`LIST_SIZE`); list/search return a short first page (`PAGE_SIZE=2`) with `nextPageToken=e2e-page-2`. Passing that token returns the remaining items. CardList loads more on scroll near the end (and auto-fills when the first page is shorter than the viewport).
+Catalog size is 20 (`LIST_SIZE`); list/search return a first page of `PAGE_SIZE=6` with `nextPageToken=e2e-page-2` (large enough to skip short-page prefetch). Passing that token returns the remaining items. Maestro load-more flows scroll until `title_6_id` to prove `onEndReached` / `loadMore` append.
 
 | Method | Path | Response |
 |--------|------|----------|

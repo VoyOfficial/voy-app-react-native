@@ -1,5 +1,4 @@
-# Descobrir: short-page prefetch → index 2 is E2E Padaria Aurora.
-# No initial swipe — prefetch already fills the list; UP would scroll past title_2.
+# Descobrir scroll → loadMore: PAGE_SIZE=6 then swipe to E2E Parque das Flores.
 appId: com.voy
 ---
 - startRecording: placelist-descobrir-load-more
@@ -29,13 +28,16 @@ appId: com.voy
       id: "title_0_id"
       text: "E2E Cafe Central"
     timeout: 60000
+- assertNotVisible:
+    id: "title_6_id"
 - takeScreenshot: descobrir-load-more-page-1
-- extendedWaitUntil:
-    visible:
-      id: "title_2_id"
-      text: "E2E Padaria Aurora"
+- scrollUntilVisible:
+    element:
+      id: "title_6_id"
+      text: "E2E Parque das Flores"
+    direction: DOWN
     timeout: 60000
 - assertVisible:
-    id: "list_card_2_id"
+    id: "list_card_6_id"
 - takeScreenshot: descobrir-load-more-page-2
 - stopRecording

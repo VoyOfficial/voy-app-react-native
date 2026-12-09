@@ -9,9 +9,10 @@
  */
 
 const LIST_SIZE = 20;
-// Keep first page short so CardList fill-viewport loadMore runs in Maestro
-// (FlatList onEndReached is not reliably driven by accessibility scrolls).
-const PAGE_SIZE = 2;
+// First page must exceed SHORT_PAGE_ITEM_THRESHOLD (4) so hooks/CardList do
+// NOT auto-prefetch — Maestro then proves scroll → onEndReached → append.
+// ~4 ListCards fit the emulator viewport; 6 items make the list scrollable.
+const PAGE_SIZE = 6;
 const PAGE_2_TOKEN = 'e2e-page-2';
 
 /** Labels mirror src/domain/enums/Filter.ts */
