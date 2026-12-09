@@ -16,9 +16,9 @@ A pirâmide de validação define os **feedback sensors** para o **Behaviour Har
 
 ```
                  /\
-                /  \     E2E Tests
-               / 🎯 \    Futuro - nao configurado ainda
-              /______\   Sensor: sera o FINAL GATE quando existir
+                /  \     E2E Tests (Maestro / Android)
+               / 🎯 \    Presente — smoke no GHA; AINDA NAO bloqueia merge
+              /______\   Sensor: evidencia visual (artifact); Gate 2 futuro
              /        \
             / 🔗      \  Integration Tests
            /   Tests   \ ~20-30% • data + presentation integrados
@@ -33,7 +33,7 @@ A pirâmide de validação define os **feedback sensors** para o **Behaviour Har
         Sensor: Código válido e consistente
 ```
 
-**Nota sobre E2E:** o projeto ainda não tem framework de E2E configurado (Detox, Maestro, etc.). Enquanto isso, "done" = unit + integration verdes. Quando um framework de E2E for adotado, criar `.cursor/rules/e2e-testing.mdc` e promover E2E a gate final (como descrito em `testing-workflow.mdc`). Playwright é web-only e não cobre este app.
+**Nota sobre E2E:** Maestro + emulador Android no GitHub Actions (`e2e/`, `.github/workflows/e2e-android.yml`). Guia: `.cursor/rules/e2e-testing.mdc`. Neste spike (#110) o smoke é **evidência opcional** — unit + integration continuam sendo o "done" de merge. Promover a gate final (required check + Gate 2 DoD) fica para issue seguinte, depois do smoke estável. Playwright é web-only e não cobre este app.
 
 ---
 
@@ -196,13 +196,15 @@ yarn test:integration
 
 ---
 
-## 🎯 Camada 3: E2E Tests (Futuro - Não Configurado)
+## 🎯 Camada 3: E2E Tests (Maestro — presente, não bloqueante)
 
-Sem framework de E2E configurado no momento. Quando um for adotado (Detox, Maestro, etc.):
+- Flows: `e2e/flows/` (smoke Home → Search).
+- Mock determinístico: `e2e/mock/` (contrato v1; sem Render).
+- CI: workflow `e2e-android` sobe AVD, instala APK debug, roda Maestro, publica artifact.
+- Comandos locais: `yarn e2e:mock`, `yarn e2e:maestro:smoke`, `yarn e2e:smoke:local`.
+- Detalhes: `.cursor/rules/e2e-testing.mdc` e `e2e/README.md`.
 
-1. Criar `.cursor/rules/e2e-testing.mdc` com o guia especifico da ferramenta escolhida.
-2. Promover E2E a gate final em `testing-workflow.mdc`, `definition-of-done.mdc` e `validation-pyramid.mdc`.
-3. Adicionar a camada E2E de volta ao topo desta pirâmide.
+**Caminho até Gate 2 bloqueante:** estabilizar o smoke → marcar o check como required na branch protection → atualizar `definition-of-done.mdc` / `testing-workflow.mdc` para exigir E2E verde.
 
 ---
 

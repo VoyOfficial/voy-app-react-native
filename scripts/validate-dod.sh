@@ -5,7 +5,7 @@
 # Exit 2 when the arguments are invalid.
 #
 # Gate 1 always runs yarn test:integration. --skip-tests does not skip it.
-# Gate 2 (E2E) is suspended until a React Native runner exists.
+# Gate 2 (E2E Maestro) exists in CI but stays optional for this spike (#110).
 # Gate 3 and Gate 5 are oriented: they print the next action and do not fail the script.
 
 set -eu
@@ -23,9 +23,9 @@ Usage: ./scripts/validate-dod.sh [options]
 Options:
   --task <id>       Issue id or slug to find in Obsidian frontmatter (Gate 4)
   --skip-tests      Skip lint, typecheck, and yarn test. Does not skip yarn test:integration
-  --skip-e2e        Mark Gate 2 skipped (it is already suspended by default)
-  --e2e-file <path> E2E spec to require. Fails: no RN runner is configured
-  --e2e-release     Fail Gate 2 until an E2E runner exists
+  --skip-e2e        Mark Gate 2 skipped (already optional by default in this spike)
+  --e2e-file <path> Remind that Maestro smoke lives under e2e/; does not fail the script yet
+  --e2e-release     Remind that Gate 2 promotion is a follow-up; does not fail the script yet
   --help            Show this help
 
 Exit codes: 0 pass, 1 gate failed, 2 bad arguments.
@@ -112,17 +112,19 @@ elif [ "$failed" -eq 0 ]; then
 fi
 
 echo ""
-echo "Gate 2 — E2E"
+echo "Gate 2 — E2E (Maestro, opcional neste spike)"
 if [ "$SKIP_E2E" -eq 1 ]; then
   echo "  pulado (--skip-e2e)"
 elif [ -n "$E2E_FILE" ] || [ "$E2E_RELEASE" -eq 1 ]; then
-  echo "  FALHOU: nao ha framework de E2E configurado (Detox/Maestro). Playwright nao cobre este app." >&2
+  echo "  Maestro configurado em e2e/ + workflow e2e-android."
   if [ -n "$E2E_FILE" ]; then
-    echo "  Arquivo informado: $E2E_FILE" >&2
+    echo "  Arquivo informado: $E2E_FILE (nao bloqueia validate-dod neste spike)."
   fi
-  failed=1
+  if [ "$E2E_RELEASE" -eq 1 ]; then
+    echo "  --e2e-release: Gate 2 ainda e opcional; promover em definition-of-done.mdc numa issue seguinte."
+  fi
 else
-  echo "  suspenso (sem framework de E2E). Reativar em definition-of-done.mdc quando existir."
+  echo "  presente no CI (artifact Maestro); ainda NAO bloqueia merge. Ver e2e-testing.mdc."
 fi
 
 echo ""

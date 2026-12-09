@@ -28,4 +28,4 @@ Quem implementa nao declara a conclusao. Com `checks.md` presente, done exige `/
 
 ## Validacao visual
 
-Playwright e web-only. Este app nao tem framework de E2E configurado; o gate visual fica suspenso ate Detox ou Maestro (ver `validation-pyramid.mdc`). Nao tratar Playwright como substituto.
+Playwright e web-only — nao tratar como substituto. Maestro + AVD no GHA cobre o smoke Android (`e2e/`, ver `e2e-testing.mdc`); o gate visual DoD ainda e opcional neste spike.

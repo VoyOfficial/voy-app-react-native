@@ -45,7 +45,7 @@ yarn test --coverage verde + yarn test:integration executado e verde = DONE
 
 `yarn test` ignores `*.integration.spec.ts`. Done requires `yarn test:integration` in the same validation (`./scripts/validate-dod.sh`). `--skip-tests` does not skip that suite.
 
-E2E is not a gate today (no E2E framework configured — see `validation-pyramid.mdc`). When E2E is introduced, it becomes the final gate.
+E2E (Maestro / Android) exists as optional CI evidence (`e2e/`, workflow `e2e-android`) but is **not** a merge gate in this spike — see `validation-pyramid.mdc` and `e2e-testing.mdc`. A follow-up issue promotes it to the final gate after the smoke is stable.
 
 ## Related
 
