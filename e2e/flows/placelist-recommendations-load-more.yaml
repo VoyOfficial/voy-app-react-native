@@ -1,5 +1,5 @@
-# Recomendações scroll → loadMore: PAGE_SIZE=6 then swipe to E2E Sushi House.
-# Page-2 mock delay (CI) keeps list_loading_more_id visible for a skeleton shot.
+# Recomendações scroll → loadMore → E2E Sushi House.
+# scrollUntilVisible targets the load-more skeleton while CI delays page-2.
 appId: com.voy
 ---
 - startRecording: placelist-recommendations-load-more
@@ -32,20 +32,16 @@ appId: com.voy
 - assertNotVisible:
     id: "title_6_id"
 - takeScreenshot: recommendations-load-more-page-1
-- swipe:
-    direction: UP
-- swipe:
-    direction: UP
-- extendedWaitUntil:
-    visible:
-      id: "list_loading_more_id"
-    timeout: 10000
-- takeScreenshot: recommendations-load-more-skeleton
 - scrollUntilVisible:
     element:
+      id: "list_loading_more_id"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: recommendations-load-more-skeleton
+- extendedWaitUntil:
+    visible:
       id: "title_6_id"
       text: "E2E Sushi House"
-    direction: DOWN
     timeout: 60000
 - assertVisible:
     id: "list_card_6_id"

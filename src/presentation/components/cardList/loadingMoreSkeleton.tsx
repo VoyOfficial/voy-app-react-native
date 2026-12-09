@@ -67,8 +67,10 @@ const LoadingMoreSkeleton = ({ testID }: Props) => {
   return (
     <SkeletonFrame
       testID={testID}
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Carregando mais lugares"
+      importantForAccessibility="yes"
       style={{ opacity: pulse }}
     >
       <SkeletonShine

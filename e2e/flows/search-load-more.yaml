@@ -1,6 +1,6 @@
-# Search scroll → loadMore: PAGE_SIZE=6 (Mais avaliados) then swipe to page-2
-# first card E2E Cafe Indie (title_6_id). Short-page prefetch must not run.
-# Page-2 mock delay (CI) keeps list_loading_more_id visible for a skeleton shot.
+# Search scroll → loadMore: PAGE_SIZE=6 then page-2 E2E Cafe Indie.
+# CI holds page-2 (E2E_MOCK_PAGE2_DELAY_MS) so list_loading_more_id stays
+# visible long enough for scrollUntilVisible + skeleton screenshot.
 appId: com.voy
 ---
 - startRecording: search-load-more
@@ -32,24 +32,19 @@ appId: com.voy
     timeout: 60000
 - assertVisible:
     id: "list_card_0_id"
-# Page 1 only — page-2 card must not be visible yet.
 - assertNotVisible:
     id: "title_6_id"
 - takeScreenshot: search-load-more-page-1
-- swipe:
-    direction: UP
-- swipe:
-    direction: UP
-- extendedWaitUntil:
-    visible:
-      id: "list_loading_more_id"
-    timeout: 10000
-- takeScreenshot: search-load-more-skeleton
 - scrollUntilVisible:
     element:
+      id: "list_loading_more_id"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: search-load-more-skeleton
+- extendedWaitUntil:
+    visible:
       id: "title_6_id"
       text: "E2E Cafe Indie"
-    direction: DOWN
     timeout: 60000
 - assertVisible:
     id: "list_card_6_id"
