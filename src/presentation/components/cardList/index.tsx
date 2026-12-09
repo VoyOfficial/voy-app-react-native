@@ -65,6 +65,7 @@ const CardList = ({
       <List
         testID="place_list_id"
         data={placeList}
+        keyExtractor={(item) => item.id}
         renderItem={({ item, index }) =>
           factoryListCard(index, item, favorite, showMoreDetails)
         }

@@ -14,7 +14,12 @@ describe('Data: ListRecommendations', () => {
     const { sut, httpClient } = makeSut(url);
     sut.list(location);
     expect(httpClient.url).toEqual(
-      url + '?latitude=' + location.lat + '&longitude=' + location.long,
+      url +
+        '?' +
+        new URLSearchParams({
+          latitude: location.lat,
+          longitude: location.long,
+        }).toString(),
     );
   });
 
@@ -25,12 +30,12 @@ describe('Data: ListRecommendations', () => {
     sut.list(location, nextPageToken);
     expect(httpClient.url).toEqual(
       url +
-        '?latitude=' +
-        location.lat +
-        '&longitude=' +
-        location.long +
-        '&nextPageToken=' +
-        nextPageToken,
+        '?' +
+        new URLSearchParams({
+          latitude: location.lat,
+          longitude: location.long,
+          nextPageToken,
+        }).toString(),
     );
   });
 

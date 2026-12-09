@@ -129,6 +129,37 @@ describe('Presentation: usePlaceList', () => {
     expect(listPlacesSpy.listCalled).toBe(1);
   });
 
+  test('should clear nextPageToken when loadMore returns an empty page', async () => {
+    const firstPage = placeListFactory(2);
+    const listPlaces = new ListPlacesSpy(firstPage);
+    listPlaces.list = jest
+      .fn()
+      .mockResolvedValueOnce({
+        items: firstPage,
+        nextPageToken: 'places-2',
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        nextPageToken: 'places-2',
+      });
+
+    const {
+      sut: { result },
+    } = makeSut({ listPlaces, origin: Origin.Places });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(2);
+    });
+
+    await result.current.loadMore();
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(2);
+      expect(listPlaces.list).toHaveBeenCalledTimes(2);
+    });
+  });
+
   test('should keep list when loadMore fails', async () => {
     const firstPage = placeListFactory(2);
     const listPlaces = new ListPlacesSpy(firstPage);

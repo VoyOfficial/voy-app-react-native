@@ -21,12 +21,16 @@ export default class RemoteListPlaces implements ListPlaces {
     location: Location,
     nextPageToken?: string,
   ): Promise<PaginatedResult<PlaceModel>> => {
-    let url =
-      this.url + '?longitude=' + location.long + '&latitude=' + location.lat;
-    if (nextPageToken) url += '&nextPageToken=' + nextPageToken;
+    const params = new URLSearchParams({
+      longitude: location.long,
+      latitude: location.lat,
+    });
+    if (nextPageToken) {
+      params.set('nextPageToken', nextPageToken);
+    }
 
     const httpResponse = await this.httpGetClient.get({
-      url: url,
+      url: `${this.url}?${params.toString()}`,
     });
 
     switch (httpResponse.statusCode) {
@@ -38,7 +42,7 @@ export default class RemoteListPlaces implements ListPlaces {
           mapApiNearbyPlaceToPlaceModel(apiPlace as ApiNearbyPlace),
         );
 
-        if (items.length > 0) {
+        if (items.length > 0 && !nextPageToken) {
           await this.trackEvent('list_places', {
             long: location.long,
             lat: location.lat,

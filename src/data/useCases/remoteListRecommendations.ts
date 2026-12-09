@@ -21,12 +21,16 @@ export default class RemoteListRecommendations implements ListRecommendations {
     location: Location,
     nextPageToken?: string,
   ): Promise<PaginatedResult<RecommendationModel>> {
-    let url =
-      this.url + '?latitude=' + location.lat + '&longitude=' + location.long;
-    if (nextPageToken) url += '&nextPageToken=' + nextPageToken;
+    const params = new URLSearchParams({
+      latitude: location.lat,
+      longitude: location.long,
+    });
+    if (nextPageToken) {
+      params.set('nextPageToken', nextPageToken);
+    }
 
     const { statusCode, body } = await this.httpGetClient.get({
-      url: url,
+      url: `${this.url}?${params.toString()}`,
     });
 
     switch (statusCode) {
@@ -39,7 +43,7 @@ export default class RemoteListRecommendations implements ListRecommendations {
             mapApiNearbyPlaceToRecommendationModel(apiRec as ApiNearbyPlace),
         );
 
-        if (items.length > 0) {
+        if (items.length > 0 && !nextPageToken) {
           await this.analytics.trackEvent('list_recommendations', {
             recommendations_title: items.map((rec) => rec.title),
             recommendation_count: items.length,

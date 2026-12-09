@@ -171,21 +171,8 @@ describe('Presentation: useSearch', () => {
 
     await result.current.searchTo('Malbec');
 
-    const list: Array<Place> = [];
-    searchPlaces.list.forEach((place) => {
-      list.push({
-        amountOfReviews: place.amountOfReviews,
-        imageUri: place.imageUri,
-        location: place.location,
-        myDistanceOfLocal: place.myDistanceOfLocal,
-        rating: place.rating,
-        title: place.title,
-        id: place.id,
-      });
-    });
-
     await waitFor(() => {
-      expect(result.current.placeList).toEqual(list);
+      expect(result.current.placeList).toEqual(searchPlaces.list);
     });
   });
 

@@ -21,26 +21,10 @@ type SubmittedSearch = {
   filterParam: FilterParam;
 };
 
-const mapPlaces = (
-  items: Array<{
-    amountOfReviews: string;
-    imageUri: string;
-    location: string;
-    myDistanceOfLocal: string;
-    rating: string;
-    title: string;
-    id: string;
-  }>,
-): Array<Place> =>
-  items.map((place) => ({
-    amountOfReviews: place.amountOfReviews,
-    imageUri: place.imageUri,
-    location: place.location,
-    myDistanceOfLocal: place.myDistanceOfLocal,
-    rating: place.rating,
-    title: place.title,
-    id: place.id,
-  }));
+const nextTokenAfterPage = (
+  items: unknown[],
+  nextPageToken?: string,
+): string | undefined => (items.length === 0 ? undefined : nextPageToken);
 
 const useSearch = ({
   searchPlaces,
@@ -75,22 +59,21 @@ const useSearch = ({
 
     try {
       const coordinates = await locationService.getCurrentPosition();
-      const result = await searchPlaces.search(
-        value,
-        filterParam,
-        {
-          lat: coordinates.latitude.toString(),
-          long: coordinates.longitude.toString(),
-        },
-      );
+      const result = await searchPlaces.search(value, filterParam, {
+        lat: coordinates.latitude.toString(),
+        long: coordinates.longitude.toString(),
+      });
 
       if (generation !== searchGenerationRef.current) {
         return;
       }
 
       submittedSearchRef.current = { place: value, filterParam };
-      nextPageTokenRef.current = result.nextPageToken;
-      setPlaceList(mapPlaces(result.items));
+      nextPageTokenRef.current = nextTokenAfterPage(
+        result.items,
+        result.nextPageToken,
+      );
+      setPlaceList(result.items);
     } catch {
       if (generation !== searchGenerationRef.current) {
         return;
@@ -126,10 +109,14 @@ const useSearch = ({
         return;
       }
 
-      nextPageTokenRef.current = result.nextPageToken;
-      setPlaceList((prev) => [...prev, ...mapPlaces(result.items)]);
+      nextPageTokenRef.current = nextTokenAfterPage(
+        result.items,
+        result.nextPageToken,
+      );
+      if (result.items.length > 0) {
+        setPlaceList((prev) => [...prev, ...result.items]);
+      }
     } catch {
-      // Keep existing items and token on loadMore failure.
     } finally {
       if (generation === searchGenerationRef.current) {
         loadingMoreRef.current = false;

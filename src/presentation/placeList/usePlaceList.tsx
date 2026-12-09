@@ -4,6 +4,10 @@ import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
 import { Place } from '../components/cardList';
 import { GenericObject } from '../../main/types/genericObject';
+import getPlacesByOrigin from './helpers/getPlacesByOrigin';
+import { Origin } from './origin';
+
+export { Origin };
 
 export type PlaceListViewModel = {
   list: Array<Place>;
@@ -21,12 +25,12 @@ type Props = {
   locationService: LocationService;
 };
 
-export enum Origin {
-  Recommendations = 'recommendations',
-  Places = 'places',
-}
-
 type UserLocation = { lat: string; long: string };
+
+const nextTokenAfterPage = (
+  items: unknown[],
+  nextPageToken?: string,
+): string | undefined => (items.length === 0 ? undefined : nextPageToken);
 
 const usePlaceList = ({
   navigate,
@@ -49,8 +53,16 @@ const usePlaceList = ({
     try {
       const userLocation = await getUserLocation();
       locationRef.current = userLocation;
-      const response = await getPlacesByOrigin(origin, userLocation);
-      nextPageTokenRef.current = response.nextPageToken;
+      const response = await getPlacesByOrigin(
+        origin,
+        listRecommendations,
+        listPlaces,
+        userLocation,
+      );
+      nextPageTokenRef.current = nextTokenAfterPage(
+        response.items,
+        response.nextPageToken,
+      );
       setPlaces(response.items);
     } catch {
       nextPageTokenRef.current = undefined;
@@ -70,44 +82,6 @@ const usePlaceList = ({
     }
   };
 
-  const getPlacesByOrigin = async (
-    by: Origin,
-    location: UserLocation,
-    nextPageToken?: string,
-  ): Promise<{ items: Place[]; nextPageToken?: string }> => {
-    if (by === Origin.Recommendations) {
-      const recommendations = await listRecommendations.list(
-        location,
-        nextPageToken,
-      );
-      return {
-        items: recommendations.items.map((rec) => ({
-          id: rec.id,
-          imageUri: rec.imageUrl,
-          title: rec.title,
-          location: rec.location,
-          myDistanceOfLocal: rec.myDistanceOfLocal,
-          amountOfReviews: '0',
-          rating: rec.rating,
-        })),
-        nextPageToken: recommendations.nextPageToken,
-      };
-    }
-    const placesData = await listPlaces.list(location, nextPageToken);
-    return {
-      items: placesData.items.map((place) => ({
-        id: place.id,
-        imageUri: place.imageUri,
-        title: place.title,
-        location: place.location,
-        myDistanceOfLocal: place.myDistanceOfLocal,
-        amountOfReviews: place.amountOfReviews,
-        rating: place.rating,
-      })),
-      nextPageToken: placesData.nextPageToken,
-    };
-  };
-
   const loadMore = async () => {
     const token = nextPageTokenRef.current;
     if (!token || loadingMoreRef.current) return;
@@ -118,13 +92,19 @@ const usePlaceList = ({
     try {
       const response = await getPlacesByOrigin(
         origin,
+        listRecommendations,
+        listPlaces,
         locationRef.current,
         token,
       );
-      nextPageTokenRef.current = response.nextPageToken;
-      setPlaces((prev) => [...prev, ...response.items]);
+      nextPageTokenRef.current = nextTokenAfterPage(
+        response.items,
+        response.nextPageToken,
+      );
+      if (response.items.length > 0) {
+        setPlaces((prev) => [...prev, ...response.items]);
+      }
     } catch {
-      // Keep existing items and token on loadMore failure.
     } finally {
       loadingMoreRef.current = false;
       setLoadingMore(false);
