@@ -106,6 +106,87 @@ describe('Presentation: usePlaceList', () => {
     });
   });
 
+  test('should prefetch page 2 before committing list (Descobrir E2E contract)', async () => {
+    const firstPage = placeListFactory(2).map((item, index) => ({
+      ...item,
+      id: `d1-${index}`,
+      title: `Descobrir-${index}`,
+    }));
+    const secondPage = placeListFactory(2).map((item, index) => ({
+      ...item,
+      id: `d2-${index}`,
+      title: index === 0 ? 'E2E Padaria Aurora' : `Descobrir-p2-${index}`,
+    }));
+
+    const tokensSeen: Array<string | undefined> = [];
+    const listLengthWhenCalled: number[] = [];
+    const listPlaces = new ListPlacesSpy(firstPage);
+    listPlaces.list = jest.fn(async (_location, nextPageToken?: string) => {
+      tokensSeen.push(nextPageToken);
+      listLengthWhenCalled.push(result.current.list.length);
+      if (nextPageToken) {
+        return { items: secondPage };
+      }
+      return { items: firstPage, nextPageToken: 'e2e-page-2' };
+    });
+
+    const {
+      sut: { result },
+    } = makeSut({ listPlaces, origin: Origin.Places });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(4);
+    });
+
+    expect(tokensSeen).toEqual([undefined, 'e2e-page-2']);
+    expect(listLengthWhenCalled).toEqual([0, 0]);
+    expect(result.current.list[2].title).toBe('E2E Padaria Aurora');
+  });
+
+  test('should prefetch page 2 before committing list (Recomendações E2E contract)', async () => {
+    const firstPage = [
+      { ...recommendationModelFactory(), id: 'r0', title: 'Rec 0' },
+      { ...recommendationModelFactory(), id: 'r1', title: 'Rec 1' },
+    ];
+    const secondPage = [
+      {
+        ...recommendationModelFactory(),
+        id: 'r2',
+        title: 'E2E Cafe Specialty',
+      },
+      { ...recommendationModelFactory(), id: 'r3', title: 'Rec 3' },
+    ];
+
+    const tokensSeen: Array<string | undefined> = [];
+    const listLengthWhenCalled: number[] = [];
+    const listRecommendations = new ListRecommendationsSpy();
+    listRecommendations.list = jest.fn(
+      async (_location, nextPageToken?: string) => {
+        tokensSeen.push(nextPageToken);
+        listLengthWhenCalled.push(result.current.list.length);
+        if (nextPageToken) {
+          return { items: secondPage };
+        }
+        return { items: firstPage, nextPageToken: 'e2e-page-2' };
+      },
+    );
+
+    const {
+      sut: { result },
+    } = makeSut({
+      listRecommendations,
+      origin: Origin.Recommendations,
+    });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(4);
+    });
+
+    expect(tokensSeen).toEqual([undefined, 'e2e-page-2']);
+    expect(listLengthWhenCalled).toEqual([0, 0]);
+    expect(result.current.list[2].title).toBe('E2E Cafe Specialty');
+  });
+
   test('should append places when loadMore is called with nextPageToken', async () => {
     const firstPage = placeListFactory(5);
     const secondPage = placeListFactory(2);

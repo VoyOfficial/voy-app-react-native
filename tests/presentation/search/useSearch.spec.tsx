@@ -201,6 +201,88 @@ describe('Presentation: useSearch', () => {
     });
   });
 
+  test('should prefetch page 2 before committing placeList (E2E short-page contract)', async () => {
+    const firstPage = placeListFactory(2).map((item, index) => ({
+      ...item,
+      id: `p1-${index}`,
+      title: `Page1-${index}`,
+      isSaved: true,
+    }));
+    const secondPage = placeListFactory(2).map((item, index) => ({
+      ...item,
+      id: `p2-${index}`,
+      title: index === 0 ? 'E2E Cafe Pet Friendly' : `Page2-${index}`,
+      isSaved: true,
+    }));
+
+    const tokensSeen: Array<string | undefined> = [];
+    const listLengthWhenCalled: number[] = [];
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
+      tokensSeen.push(nextPageToken);
+      listLengthWhenCalled.push(result.current.placeList.length);
+      searchPlaces.place = place;
+      searchPlaces.filterParam = filterParam;
+      searchPlaces.location = location;
+      searchPlaces.nextPageToken = nextPageToken;
+      searchPlaces.callCount += 1;
+      if (nextPageToken) {
+        return { items: secondPage };
+      }
+      return { items: firstPage, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('cafe');
+
+    expect(tokensSeen).toEqual([undefined, 'page-2']);
+    // Prefetch must run before any list commit — mirrors Maestro needing title_2
+    // without a scrollable FlatList.
+    expect(listLengthWhenCalled).toEqual([0, 0]);
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(4);
+      expect(result.current.placeList[2].title).toBe('E2E Cafe Pet Friendly');
+      expect(result.current.hasNextPage).toBe(false);
+    });
+  });
+
+  test('should keep page 1 when short-page prefetch fails', async () => {
+    const firstPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
+      searchPlaces.callCount += 1;
+      searchPlaces.nextPageToken = nextPageToken;
+      if (nextPageToken) {
+        throw new Error('page-2 unavailable');
+      }
+      return { items: firstPage, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('cafe');
+
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(2);
+      expect(searchPlaces.callCount).toBe(2);
+      expect(result.current.hasNextPage).toBe(true);
+    });
+  });
+
   test('should append places when loadMore is called with nextPageToken', async () => {
     const firstPage = placeListFactory(5).map((item) => ({
       ...item,
