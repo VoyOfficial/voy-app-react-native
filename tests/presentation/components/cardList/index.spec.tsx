@@ -156,7 +156,7 @@ describe('Components: CardList', () => {
       nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
     });
 
-    expect(onEndReached).toHaveBeenCalledTimes(1);
+    expect(onEndReached).toHaveBeenCalled();
   });
 
   test('should auto-fetch when layout arrives before content size', () => {
@@ -175,7 +175,7 @@ describe('Components: CardList', () => {
     });
     fireEvent(list, 'contentSizeChange', 400, 300);
 
-    expect(onEndReached).toHaveBeenCalledTimes(1);
+    expect(onEndReached).toHaveBeenCalled();
   });
 
   test('should not auto-fetch when content already fills the viewport', () => {

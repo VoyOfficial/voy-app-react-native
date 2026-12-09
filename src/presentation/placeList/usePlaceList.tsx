@@ -28,6 +28,9 @@ type Props = {
 
 type UserLocation = { lat: string; long: string };
 
+/** First pages this small cannot fill the list viewport — prefetch page 2. */
+const SHORT_PAGE_ITEM_THRESHOLD = 4;
+
 const nextTokenAfterPage = (
   items: unknown[],
   nextPageToken?: string,
@@ -46,6 +49,7 @@ const usePlaceList = ({
   const nextPageTokenRef = useRef<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const locationRef = useRef<UserLocation>({ lat: '', long: '' });
+  const shortPagePrefetchLengthRef = useRef<number | null>(null);
 
   useEffect(() => {
     getPlaces();
@@ -117,6 +121,28 @@ const usePlaceList = ({
       setLoadingMore(false);
     }
   };
+
+  // FlatList onEndReached / Maestro swipe will not run when page 1 fits the
+  // viewport. Prefetch once from the token ref so short pages still append.
+  useEffect(() => {
+    if (
+      places.length === 0 ||
+      places.length > SHORT_PAGE_ITEM_THRESHOLD ||
+      !nextPageTokenRef.current ||
+      loadingMoreRef.current ||
+      shortPagePrefetchLengthRef.current === places.length
+    ) {
+      return;
+    }
+    shortPagePrefetchLengthRef.current = places.length;
+    void loadMore();
+  }, [places.length]);
+
+  useEffect(() => {
+    if (places.length === 0) {
+      shortPagePrefetchLengthRef.current = null;
+    }
+  }, [places.length]);
 
   const showMoreDetails = (place: Place) => {
     navigate(Routes.PLACE_DETAILS, { place });

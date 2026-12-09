@@ -77,10 +77,11 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug \
+          # Clean avoids a stale debug JS bundle when sources change often on the PR.
+          ./gradlew clean assembleDebug \
             -PreactNativeArchitectures=x86_64 \
             --no-daemon \
-            --build-cache
+            --no-build-cache
 
       - name: Start E2E mock
         run: |

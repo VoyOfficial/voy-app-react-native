@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LocationService } from '~/domain/protocols';
 import { SearchPlaces } from '~/domain/useCases';
 import { FilterParam } from '~/domain/params';
@@ -23,6 +23,9 @@ type SubmittedSearch = {
 
 type UserLocation = { lat: string; long: string };
 
+/** First pages this small cannot fill the list viewport — prefetch page 2. */
+const SHORT_PAGE_ITEM_THRESHOLD = 4;
+
 const nextTokenAfterPage = (
   items: unknown[],
   nextPageToken?: string,
@@ -45,6 +48,7 @@ const useSearch = ({
   const submittedSearchRef = useRef<SubmittedSearch | null>(null);
   const searchGenerationRef = useRef(0);
   const locationRef = useRef<UserLocation>({ lat: '', long: '' });
+  const shortPagePrefetchLengthRef = useRef<number | null>(null);
 
   const filter = () => {
     setShowFilterOptions(!showFilterOptions);
@@ -131,6 +135,28 @@ const useSearch = ({
       }
     }
   };
+
+  // FlatList onEndReached / Maestro swipe will not run when page 1 fits the
+  // viewport. Prefetch once from the token ref so short pages still append.
+  useEffect(() => {
+    if (
+      placeList.length === 0 ||
+      placeList.length > SHORT_PAGE_ITEM_THRESHOLD ||
+      !nextPageTokenRef.current ||
+      loadingMoreRef.current ||
+      shortPagePrefetchLengthRef.current === placeList.length
+    ) {
+      return;
+    }
+    shortPagePrefetchLengthRef.current = placeList.length;
+    void loadMore();
+  }, [placeList.length]);
+
+  useEffect(() => {
+    if (placeList.length === 0) {
+      shortPagePrefetchLengthRef.current = null;
+    }
+  }, [placeList.length]);
 
   const showMoreDetails = (place: Place) => {
     navigate(Routes.PLACE_DETAILS, { place });

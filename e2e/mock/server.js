@@ -63,8 +63,8 @@ const handleRequest = async (req, res, options = {}) => {
   const nextPageToken = url.searchParams.get('nextPageToken') || undefined;
   // eslint-disable-next-line no-console
   console.log(
-    `[e2e-mock] ${method} ${path}${
-      nextPageToken ? `?nextPageToken=${nextPageToken}` : ''
+    `[e2e-mock] ${method} ${path}${url.search || ''}${
+      nextPageToken ? ` (pageToken=${nextPageToken})` : ''
     }`,
   );
 
