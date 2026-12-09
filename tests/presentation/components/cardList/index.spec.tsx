@@ -138,6 +138,61 @@ describe('Components: CardList', () => {
 
     expect(onEndReached).not.toHaveBeenCalled();
   });
+
+  test('should auto-fetch when content is shorter than the viewport', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+    });
+
+    const list = getByTestId('place_list_id');
+    // Content-size can arrive before layout in RN; either order must fetch once.
+    fireEvent(list, 'contentSizeChange', 400, 300);
+    fireEvent(list, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+    });
+
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+  });
+
+  test('should auto-fetch when layout arrives before content size', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+    });
+
+    const list = getByTestId('place_list_id');
+    fireEvent(list, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+    });
+    fireEvent(list, 'contentSizeChange', 400, 300);
+
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+  });
+
+  test('should not auto-fetch when content already fills the viewport', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+    });
+
+    const list = getByTestId('place_list_id');
+    fireEvent(list, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 400 } },
+    });
+    fireEvent(list, 'contentSizeChange', 400, 900);
+
+    expect(onEndReached).not.toHaveBeenCalled();
+  });
 });
 
 const makeSut = (

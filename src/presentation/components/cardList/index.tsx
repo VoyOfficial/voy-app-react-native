@@ -57,26 +57,47 @@ const CardList = ({
   const theme = useTheme();
   const hasHeader = Boolean(title) || showSeeAllButton;
   const listHeightRef = useRef(0);
+  const contentHeightRef = useRef(0);
   // Prevents short-page auto-fetch from retry-looping when loadMore fails.
   const shortPageFetchRequestedRef = useRef(false);
+  // Dedupes sync double-fires (fill-viewport + FlatList onEndReached).
+  const requestIssuedRef = useRef(false);
+  // Layout callbacks can fire before the render that owns fresh props; keep
+  // paging flags in refs so fill-viewport decisions stay current.
+  const hasNextPageRef = useRef(hasNextPage);
+  const loadingMoreRef = useRef(loadingMore);
+  const onEndReachedRef = useRef(onEndReached);
+
+  hasNextPageRef.current = hasNextPage;
+  loadingMoreRef.current = loadingMore;
+  onEndReachedRef.current = onEndReached;
 
   useEffect(() => {
     shortPageFetchRequestedRef.current = false;
   }, [placeList.length]);
 
+  useEffect(() => {
+    if (!loadingMore) {
+      requestIssuedRef.current = false;
+    }
+  }, [loadingMore]);
+
   const requestMore = useCallback(() => {
-    if (!onEndReached || !hasNextPage || loadingMore) {
+    if (
+      !onEndReachedRef.current ||
+      !hasNextPageRef.current ||
+      loadingMoreRef.current ||
+      requestIssuedRef.current
+    ) {
       return;
     }
-    onEndReached();
-  }, [onEndReached, hasNextPage, loadingMore]);
+    requestIssuedRef.current = true;
+    onEndReachedRef.current();
+  }, []);
 
-  const onListLayout = (event: LayoutChangeEvent) => {
-    listHeightRef.current = event.nativeEvent.layout.height;
-  };
-
-  const fillViewportIfShort = (contentHeight: number) => {
+  const fillViewportIfShort = useCallback(() => {
     const viewport = listHeightRef.current;
+    const contentHeight = contentHeightRef.current;
     if (viewport <= 0 || contentHeight <= 0) {
       return;
     }
@@ -86,14 +107,29 @@ const CardList = ({
     }
     if (
       shortPageFetchRequestedRef.current ||
-      !hasNextPage ||
-      loadingMore ||
-      !onEndReached
+      !hasNextPageRef.current ||
+      loadingMoreRef.current
     ) {
       return;
     }
     shortPageFetchRequestedRef.current = true;
-    onEndReached();
+    requestMore();
+  }, [requestMore]);
+
+  // Re-check after each page append: contentSizeChange may not re-fire when
+  // layout already settled, and Maestro cannot scroll a non-scrollable list.
+  useEffect(() => {
+    fillViewportIfShort();
+  }, [placeList.length, hasNextPage, loadingMore, fillViewportIfShort]);
+
+  const onListLayout = (event: LayoutChangeEvent) => {
+    listHeightRef.current = event.nativeEvent.layout.height;
+    fillViewportIfShort();
+  };
+
+  const onContentSizeChange = (_width: number, height: number) => {
+    contentHeightRef.current = height;
+    fillViewportIfShort();
   };
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -129,7 +165,7 @@ const CardList = ({
           factoryListCard(index, item, favorite, showMoreDetails)
         }
         onLayout={onListLayout}
-        onContentSizeChange={(_width, height) => fillViewportIfShort(height)}
+        onContentSizeChange={onContentSizeChange}
         onScroll={onScroll}
         scrollEventThrottle={16}
         onEndReached={requestMore}

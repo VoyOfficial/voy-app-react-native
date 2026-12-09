@@ -32,10 +32,8 @@ appId: com.voy
 - assertVisible:
     id: "list_card_0_id"
 - takeScreenshot: search-load-more-page-1
-# Short first page should auto-fetch; swipes also drive onScroll near-end loadMore.
-- swipe:
-    direction: UP
-    duration: 400
+# PAGE_SIZE=2 leaves empty viewport → CardList fill-viewport auto-fetches page 2.
+# Swipes cover the tall-list path once content becomes scrollable.
 - swipe:
     direction: UP
     duration: 400

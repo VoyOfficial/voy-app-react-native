@@ -29,9 +29,7 @@ appId: com.voy
       text: "E2E Cafe Central"
     timeout: 60000
 - takeScreenshot: descobrir-load-more-page-1
-- swipe:
-    direction: UP
-    duration: 400
+# Short first page auto-fetches; swipes cover scrollable near-end loadMore.
 - swipe:
     direction: UP
     duration: 400
