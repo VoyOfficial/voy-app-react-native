@@ -126,19 +126,38 @@ jobs:
           profile: Nexus 6
           script: echo "AVD snapshot ready"
 
+      # Cold-boot (-no-snapshot-load): loading default_boot snapshots races adb/input
+      # on GHA and fails before our script with "device offline" / missing input service.
       - name: Run Maestro smoke
+        id: maestro
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           disable-animations: true
           cores: 2
           ram-size: 3072M
           profile: Nexus 6
           # One line only: android-emulator-runner runs each script line in its own shell.
+          script: sh "${GITHUB_WORKSPACE}/e2e/scripts/run-smoke-ci.sh"
+
+      - name: Retry Maestro smoke
+        if: steps.maestro.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          cores: 2
+          ram-size: 3072M
+          profile: Nexus 6
           script: sh "${GITHUB_WORKSPACE}/e2e/scripts/run-smoke-ci.sh"
 
       - name: Stop E2E mock
