@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 import { useTheme } from 'styled-components/native';
 import ListCard from '../listCard';
 import {
@@ -74,26 +74,33 @@ const CardList = ({
         onEndReached={onEndReached}
         onEndReachedThreshold={0.4}
         ListFooterComponent={
-          <>
-            {loadingMore ? (
-              <ActivityIndicator
-                testID="list_loading_more_id"
-                color={theme.colors.themeColors.primary.light}
-              />
-            ) : null}
-            {hasNextPage && !loadingMore ? (
-              <SeeAllButton
-                testID="load_more_button_id"
-                accessibilityRole="button"
-                accessibilityLabel="Carregar mais"
-                onPress={() => onEndReached?.()}
-              >
-                <SeeAll testID="load_more_label_id">Carregar mais</SeeAll>
-              </SeeAllButton>
-            ) : null}
-          </>
+          loadingMore ? (
+            <ActivityIndicator
+              testID="list_loading_more_id"
+              color={theme.colors.themeColors.primary.light}
+            />
+          ) : null
         }
       />
+      {/*
+        Keep load-more outside FlatList. Maestro accessibility taps on
+        ListFooterComponent often do not invoke RN onPress (CI: tap completed,
+        but mock never received nextPageToken).
+      */}
+      {hasNextPage && !loadingMore ? (
+        <Pressable
+          testID="load_more_button_id"
+          accessibilityRole="button"
+          accessibilityLabel="Carregar mais"
+          onPress={() => onEndReached?.()}
+          style={{
+            paddingVertical: theme.spacings.padding.md,
+            alignItems: 'center',
+          }}
+        >
+          <SeeAll testID="load_more_label_id">Carregar mais</SeeAll>
+        </Pressable>
+      ) : null}
     </Container>
   );
 };
