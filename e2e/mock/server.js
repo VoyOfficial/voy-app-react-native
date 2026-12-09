@@ -5,6 +5,8 @@
  *
  * Base path: /api/registration/v1
  * Emulator host: bind 0.0.0.0 and point API_URL at http://10.0.2.2:<port>/api/registration
+ *
+ * List/search honor query `nextPageToken` (NearbyPlacesResponse paging).
  */
 
 const http = require('http');
@@ -58,6 +60,7 @@ const handleRequest = async (req, res, options = {}) => {
   const method = (req.method || 'GET').toUpperCase();
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
   const path = url.pathname.replace(/\/+$/, '') || '/';
+  const nextPageToken = url.searchParams.get('nextPageToken') || undefined;
 
   if (method === 'OPTIONS') {
     send(res, 204, '');
@@ -65,7 +68,7 @@ const handleRequest = async (req, res, options = {}) => {
   }
 
   if (method === 'GET' && path === `${BASE}/places/recommendations`) {
-    send(res, 200, { places: fixtures.recommendations });
+    send(res, 200, fixtures.listRecommendations(nextPageToken));
     return { statusCode: 200, path };
   }
 
@@ -77,13 +80,13 @@ const handleRequest = async (req, res, options = {}) => {
       send(res, 400, { error: 'invalid json body' });
       return { statusCode: 400, path };
     }
-    send(res, 200, { places: fixtures.searchPlaces(body || {}) });
+    send(res, 200, fixtures.searchPlaces(body || {}, nextPageToken));
     return { statusCode: 200, path };
   }
 
   // Exact list route before /places/:id
   if (method === 'GET' && path === `${BASE}/places`) {
-    send(res, 200, { places: fixtures.places });
+    send(res, 200, fixtures.listPlaces(nextPageToken));
     return { statusCode: 200, path };
   }
 

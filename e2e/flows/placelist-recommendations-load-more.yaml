@@ -1,0 +1,48 @@
+# PlaceList Recomendações: Ver todos → scroll past page 1 → append page 2 (E2E Teatro Municipal).
+appId: com.voy
+---
+- startRecording: placelist-recommendations-load-more
+- setLocation:
+    latitude: -23.5505
+    longitude: -46.6333
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "search_button_id"
+    timeout: 120000
+- extendedWaitUntil:
+    visible:
+      id: "onpress-see-all"
+    timeout: 60000
+- tapOn:
+    id: "onpress-see-all"
+- extendedWaitUntil:
+    visible:
+      id: "place_list_screen_id"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "title_0_id"
+      text: "E2E Spot Recomendado"
+    timeout: 60000
+- takeScreenshot: recommendations-load-more-page-1
+- scrollUntilVisible:
+    element:
+      id: "title_9_id"
+    direction: DOWN
+    timeout: 60000
+    speed: 40
+- scrollUntilVisible:
+    element:
+      id: "title_10_id"
+      text: "E2E Teatro Municipal"
+    direction: DOWN
+    timeout: 90000
+    speed: 40
+- assertVisible:
+    id: "list_card_10_id"
+- takeScreenshot: recommendations-load-more-page-2
+- stopRecording

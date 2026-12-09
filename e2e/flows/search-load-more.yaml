@@ -1,0 +1,51 @@
+# Proves Search infinite scroll: first page from mock, then append page 2 via onEndReached.
+# Mock PAGE_SIZE=10; default Mais avaliados → page-2 first card is E2E Cafe Literario (index 10).
+appId: com.voy
+---
+- startRecording: search-load-more
+- setLocation:
+    latitude: -23.5505
+    longitude: -46.6333
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "search_button_id"
+    timeout: 120000
+- tapOn:
+    id: "search_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "search_input_id"
+    timeout: 60000
+- tapOn:
+    id: "search_input_id"
+- inputText: "cafe"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "title_0_id"
+      text: "E2E Cafe Rooftop"
+    timeout: 60000
+- assertVisible:
+    id: "list_card_0_id"
+- takeScreenshot: search-load-more-page-1
+- scrollUntilVisible:
+    element:
+      id: "title_9_id"
+    direction: DOWN
+    timeout: 60000
+    speed: 40
+- scrollUntilVisible:
+    element:
+      id: "title_10_id"
+      text: "E2E Cafe Literario"
+    direction: DOWN
+    timeout: 90000
+    speed: 40
+- assertVisible:
+    id: "list_card_10_id"
+- takeScreenshot: search-load-more-page-2
+- stopRecording

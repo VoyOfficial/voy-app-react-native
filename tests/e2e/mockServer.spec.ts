@@ -57,7 +57,7 @@ const createMockRes = () => {
 };
 
 describe('E2E mock server (registration v1)', () => {
-  test('GET recommendations returns ApiNearbyPlace envelope', async () => {
+  test('GET recommendations returns first page + nextPageToken', async () => {
     const req = createMockReq(
       'GET',
       `${BASE}/places/recommendations?latitude=-23.55&longitude=-46.63`,
@@ -68,11 +68,29 @@ describe('E2E mock server (registration v1)', () => {
 
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
-    expect(body).toEqual({ places: fixtures.recommendations });
-    expect(body.places).toHaveLength(fixtures.LIST_SIZE);
+    expect(body.places).toHaveLength(fixtures.PAGE_SIZE);
+    expect(body.nextPageToken).toBe(fixtures.PAGE_2_TOKEN);
+    expect(body.places[0].name).toBe('E2E Spot Recomendado');
+    expect(body.places[9].name).toBe('E2E Doceria Doce Vida');
   });
 
-  test('GET places returns ApiNearbyPlace envelope', async () => {
+  test('GET recommendations with nextPageToken returns page 2 without token', async () => {
+    const req = createMockReq(
+      'GET',
+      `${BASE}/places/recommendations?latitude=-23.55&longitude=-46.63&nextPageToken=${fixtures.PAGE_2_TOKEN}`,
+    );
+    const res = createMockRes();
+
+    await handleRequest(req, res, { port: 8080 });
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.places).toHaveLength(fixtures.LIST_SIZE - fixtures.PAGE_SIZE);
+    expect(body.nextPageToken).toBeUndefined();
+    expect(body.places[0].name).toBe('E2E Teatro Municipal');
+  });
+
+  test('GET places returns first page + nextPageToken', async () => {
     const req = createMockReq(
       'GET',
       `${BASE}/places?latitude=-23.55&longitude=-46.63`,
@@ -83,11 +101,29 @@ describe('E2E mock server (registration v1)', () => {
 
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
-    expect(body).toEqual({ places: fixtures.places });
-    expect(body.places).toHaveLength(fixtures.LIST_SIZE);
+    expect(body.places).toHaveLength(fixtures.PAGE_SIZE);
+    expect(body.nextPageToken).toBe(fixtures.PAGE_2_TOKEN);
+    expect(body.places[0].name).toBe('E2E Cafe Central');
+    expect(body.places[9].name).toBe('E2E Pizzaria Napoli');
   });
 
-  test('POST search sorts by Mais avaliados by default', async () => {
+  test('GET places with nextPageToken returns page 2 without token', async () => {
+    const req = createMockReq(
+      'GET',
+      `${BASE}/places?latitude=-23.55&longitude=-46.63&nextPageToken=${fixtures.PAGE_2_TOKEN}`,
+    );
+    const res = createMockRes();
+
+    await handleRequest(req, res, { port: 8080 });
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.places).toHaveLength(fixtures.LIST_SIZE - fixtures.PAGE_SIZE);
+    expect(body.nextPageToken).toBeUndefined();
+    expect(body.places[0].name).toBe('E2E Academia Pulse');
+  });
+
+  test('POST search sorts by Mais avaliados and paginates', async () => {
     const req = createMockReq(
       'POST',
       `${BASE}/places/search?place=cafe&latitude=-23.55&longitude=-46.63`,
@@ -99,9 +135,28 @@ describe('E2E mock server (registration v1)', () => {
 
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
-    expect(body.places).toHaveLength(fixtures.LIST_SIZE);
+    expect(body.places).toHaveLength(fixtures.PAGE_SIZE);
+    expect(body.nextPageToken).toBe(fixtures.PAGE_2_TOKEN);
     expect(body.places[0].name).toBe('E2E Cafe Rooftop');
     expect(body.places[0].rating).toBe(4.9);
+    expect(body.places[9].name).toBe('E2E Cafe Jardim');
+  });
+
+  test('POST search page 2 appends lower-rated cards', async () => {
+    const req = createMockReq(
+      'POST',
+      `${BASE}/places/search?place=cafe&latitude=-23.55&longitude=-46.63&nextPageToken=${fixtures.PAGE_2_TOKEN}`,
+      JSON.stringify({ types: [], ordination: 'Mais avaliados' }),
+    );
+    const res = createMockRes();
+
+    await handleRequest(req, res, { port: 8080 });
+
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.places).toHaveLength(fixtures.LIST_SIZE - fixtures.PAGE_SIZE);
+    expect(body.nextPageToken).toBeUndefined();
+    expect(body.places[0].name).toBe('E2E Cafe Literario');
   });
 
   test('POST search adapts to Mais próximo and filter types', async () => {
@@ -112,9 +167,11 @@ describe('E2E mock server (registration v1)', () => {
     );
     const closerRes = createMockRes();
     await handleRequest(closerReq, closerRes, { port: 8080 });
-    const closerPlaces = JSON.parse(closerRes.body).places;
-    expect(closerPlaces[0].name).toBe('E2E Search Result');
-    expect(closerPlaces[0].distanceFromUserLocation).toBe('0.2 km');
+    const closerBody = JSON.parse(closerRes.body);
+    expect(closerBody.places).toHaveLength(fixtures.PAGE_SIZE);
+    expect(closerBody.nextPageToken).toBe(fixtures.PAGE_2_TOKEN);
+    expect(closerBody.places[0].name).toBe('E2E Search Result');
+    expect(closerBody.places[0].distanceFromUserLocation).toBe('0.2 km');
 
     const filterReq = createMockReq(
       'POST',
@@ -127,10 +184,11 @@ describe('E2E mock server (registration v1)', () => {
     const filterRes = createMockRes();
     await handleRequest(filterReq, filterRes, { port: 8080 });
     const filtered = JSON.parse(filterRes.body).places;
-    expect(filtered.every((p: { category: string }) => p.category === 'Cafeteiras')).toBe(
-      true,
-    );
+    expect(
+      filtered.every((p: { category: string }) => p.category === 'Cafeteiras'),
+    ).toBe(true);
     expect(filtered[0].name).toBe('E2E Cafe Busca 2');
+    expect(JSON.parse(filterRes.body).nextPageToken).toBeUndefined();
 
     const ratedFilterReq = createMockReq(
       'POST',
@@ -142,7 +200,9 @@ describe('E2E mock server (registration v1)', () => {
     );
     const ratedFilterRes = createMockRes();
     await handleRequest(ratedFilterReq, ratedFilterRes, { port: 8080 });
-    expect(JSON.parse(ratedFilterRes.body).places[0].name).toBe('E2E Cafe Indie');
+    expect(JSON.parse(ratedFilterRes.body).places[0].name).toBe(
+      'E2E Cafe Indie',
+    );
   });
 
   test('GET place details by id returns deterministic details', async () => {
