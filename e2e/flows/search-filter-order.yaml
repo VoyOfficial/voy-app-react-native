@@ -1,4 +1,6 @@
 # Proves the search list adapts when filter / ordenação change (mock honors body).
+# After re-search, wait on the expected title_0_id text — not list_card_0_id alone —
+# because useSearch keeps the previous placeList mounted until the async search resolves.
 appId: com.voy
 ---
 - startRecording: search-filter-order
@@ -27,11 +29,9 @@ appId: com.voy
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
-      id: "list_card_0_id"
+      id: "title_0_id"
+      text: "E2E Cafe Rooftop"
     timeout: 60000
-- assertVisible:
-    id: "title_0_id"
-    text: "E2E Cafe Rooftop"
 - assertVisible:
     id: "rating_0_id"
     text: "4.9"
@@ -66,11 +66,9 @@ appId: com.voy
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
-      id: "list_card_0_id"
+      id: "title_0_id"
+      text: "E2E Search Result"
     timeout: 60000
-- assertVisible:
-    id: "title_0_id"
-    text: "E2E Search Result"
 - assertVisible:
     id: "distance_of_local_0_id"
     text: "0.2 km"
@@ -101,11 +99,9 @@ appId: com.voy
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
-      id: "list_card_0_id"
+      id: "title_0_id"
+      text: "E2E Cafe Busca 2"
     timeout: 60000
-- assertVisible:
-    id: "title_0_id"
-    text: "E2E Cafe Busca 2"
 - assertVisible:
     id: "distance_of_local_0_id"
     text: "0.3 km"
@@ -136,11 +132,9 @@ appId: com.voy
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
-      id: "list_card_0_id"
+      id: "title_0_id"
+      text: "E2E Cafe Indie"
     timeout: 60000
-- assertVisible:
-    id: "title_0_id"
-    text: "E2E Cafe Indie"
 - assertVisible:
     id: "rating_0_id"
     text: "4.3"
