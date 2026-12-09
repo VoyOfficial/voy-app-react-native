@@ -42,6 +42,16 @@ type Props = {
 /** Distance from the end (px) that should trigger the next page. */
 const END_REACHED_PADDING = 160;
 
+/**
+ * With our ListCard height, fewer items than this cannot fill a phone
+ * viewport. Used when FlatList content size is still unknown so Maestro
+ * (and users) still get infinite scroll on short first pages.
+ */
+const SHORT_PAGE_ITEM_THRESHOLD = 4;
+
+/** Delay before optimistic short-page fetch; lets layout/contentSize settle. */
+const SHORT_PAGE_FETCH_DELAY_MS = 100;
+
 const CardList = ({
   title,
   seeAllBy,
@@ -58,6 +68,7 @@ const CardList = ({
   const hasHeader = Boolean(title) || showSeeAllButton;
   const listHeightRef = useRef(0);
   const contentHeightRef = useRef(0);
+  const placeListLengthRef = useRef(placeList.length);
   // Prevents short-page auto-fetch from retry-looping when loadMore fails.
   const shortPageFetchRequestedRef = useRef(false);
   // Dedupes sync double-fires (fill-viewport + FlatList onEndReached).
@@ -68,6 +79,7 @@ const CardList = ({
   const loadingMoreRef = useRef(loadingMore);
   const onEndReachedRef = useRef(onEndReached);
 
+  placeListLengthRef.current = placeList.length;
   hasNextPageRef.current = hasNextPage;
   loadingMoreRef.current = loadingMore;
   onEndReachedRef.current = onEndReached;
@@ -95,14 +107,32 @@ const CardList = ({
     onEndReachedRef.current();
   }, []);
 
-  const fillViewportIfShort = useCallback(() => {
+  const shouldFillViewport = useCallback(() => {
     const viewport = listHeightRef.current;
     const contentHeight = contentHeightRef.current;
-    if (viewport <= 0 || contentHeight <= 0) {
-      return;
+    if (viewport > 0 && contentHeight > viewport) {
+      return false;
     }
-    if (contentHeight > viewport) {
-      shortPageFetchRequestedRef.current = false;
+    // Measured short page.
+    if (viewport > 0 && contentHeight > 0 && contentHeight <= viewport) {
+      return true;
+    }
+    // Content size often never arrives for non-scrollable lists; fall back to
+    // item count so short first pages still page.
+    if (contentHeight <= 0) {
+      return placeListLengthRef.current <= SHORT_PAGE_ITEM_THRESHOLD;
+    }
+    return false;
+  }, []);
+
+  const fillViewportIfShort = useCallback(() => {
+    if (!shouldFillViewport()) {
+      if (
+        listHeightRef.current > 0 &&
+        contentHeightRef.current > listHeightRef.current
+      ) {
+        shortPageFetchRequestedRef.current = false;
+      }
       return;
     }
     if (
@@ -114,12 +144,15 @@ const CardList = ({
     }
     shortPageFetchRequestedRef.current = true;
     requestMore();
-  }, [requestMore]);
+  }, [requestMore, shouldFillViewport]);
 
-  // Re-check after each page append: contentSizeChange may not re-fire when
-  // layout already settled, and Maestro cannot scroll a non-scrollable list.
+  // FlatList onEndReached does not fire when content fits the viewport, and
+  // Maestro cannot swipe a non-scrollable list. Re-check after each page and
+  // retry once layout/content size may still be settling.
   useEffect(() => {
     fillViewportIfShort();
+    const timer = setTimeout(fillViewportIfShort, SHORT_PAGE_FETCH_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [placeList.length, hasNextPage, loadingMore, fillViewportIfShort]);
 
   const onListLayout = (event: LayoutChangeEvent) => {

@@ -146,6 +146,7 @@ describe('Components: CardList', () => {
     } = makeSut('', true, '', {
       hasNextPage: true,
       onEndReached,
+      placeCount: 5,
     });
 
     const list = getByTestId('place_list_id');
@@ -165,6 +166,7 @@ describe('Components: CardList', () => {
     } = makeSut('', true, '', {
       hasNextPage: true,
       onEndReached,
+      placeCount: 5,
     });
 
     const list = getByTestId('place_list_id');
@@ -183,6 +185,7 @@ describe('Components: CardList', () => {
     } = makeSut('', true, '', {
       hasNextPage: true,
       onEndReached,
+      placeCount: 5,
     });
 
     const list = getByTestId('place_list_id');
@@ -192,6 +195,35 @@ describe('Components: CardList', () => {
     fireEvent(list, 'contentSizeChange', 400, 900);
 
     expect(onEndReached).not.toHaveBeenCalled();
+  });
+
+  test('should auto-fetch short pages when content size never arrives', () => {
+    jest.useFakeTimers();
+    const onEndReached = jest.fn();
+    makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+      placeCount: 2,
+    });
+
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(100);
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  test('should not optimistic-fetch when item count looks full and size is unknown', () => {
+    jest.useFakeTimers();
+    const onEndReached = jest.fn();
+    makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+      placeCount: 5,
+    });
+
+    jest.advanceTimersByTime(100);
+    expect(onEndReached).not.toHaveBeenCalled();
+    jest.useRealTimers();
   });
 });
 
@@ -203,9 +235,10 @@ const makeSut = (
     hasNextPage?: boolean;
     onEndReached?: () => void;
     loadingMore?: boolean;
+    placeCount?: number;
   } = {},
 ) => {
-  const placeList = placeListFactory(5);
+  const placeList = placeListFactory(extras.placeCount ?? 5);
   const seeAll = jest.fn();
   const favorite = jest.fn();
   const showMoreDetails = jest.fn();
