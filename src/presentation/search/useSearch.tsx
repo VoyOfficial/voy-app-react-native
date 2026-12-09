@@ -5,6 +5,10 @@ import { FilterParam } from '~/domain/params';
 import { Routes } from '~/main/navigation';
 import { GenericObject } from '../../main/types/genericObject';
 import { Place } from '../components/cardList';
+import {
+  appendShortPageIfNeeded,
+  nextTokenAfterPage,
+} from '../helpers/paging';
 import FilterModel from './model/Filter';
 import { SearchViewModel } from './search';
 
@@ -22,14 +26,6 @@ type SubmittedSearch = {
 };
 
 type UserLocation = { lat: string; long: string };
-
-/** First pages this small cannot fill the list viewport — prefetch page 2. */
-const SHORT_PAGE_ITEM_THRESHOLD = 4;
-
-const nextTokenAfterPage = (
-  items: unknown[],
-  nextPageToken?: string,
-): string | undefined => (items.length === 0 ? undefined : nextPageToken);
 
 const useSearch = ({
   searchPlaces,
@@ -77,56 +73,11 @@ const useSearch = ({
         return;
       }
 
-      // Prefetch page 2 before any list setState so CardList layout/effects
-      // cannot race loadingMoreRef or swallow the follow-up request. Maestro
-      // cannot scroll a non-scrollable FlatList, so short pages must arrive
-      // already filled.
-      let items = result.items;
-      let token = nextTokenAfterPage(result.items, result.nextPageToken);
-
-      // eslint-disable-next-line no-console
-      console.log(
-        `[voy-paging] search page1 items=${result.items.length} token=${
-          token || '-'
-        } rawToken=${result.nextPageToken || '-'}`,
+      const paged = await appendShortPageIfNeeded(
+        result,
+        (token) => searchPlaces.search(value, filterParam, location, token),
+        () => generation !== searchGenerationRef.current,
       );
-
-      if (
-        token &&
-        items.length > 0 &&
-        items.length <= SHORT_PAGE_ITEM_THRESHOLD
-      ) {
-        // eslint-disable-next-line no-console
-        console.log('[voy-paging] search entering prefetch');
-        try {
-          const more = await searchPlaces.search(
-            value,
-            filterParam,
-            location,
-            token,
-          );
-          if (generation !== searchGenerationRef.current) {
-            return;
-          }
-          if (more.items.length > 0) {
-            items = [...items, ...more.items];
-          }
-          token = nextTokenAfterPage(more.items, more.nextPageToken);
-          // eslint-disable-next-line no-console
-          console.log(
-            `[voy-paging] search prefetch items=${more.items.length} token=${
-              token || '-'
-            } total=${items.length}`,
-          );
-        } catch (error) {
-          // eslint-disable-next-line no-console
-          console.log(
-            `[voy-paging] search prefetch error ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        }
-      }
 
       if (generation !== searchGenerationRef.current) {
         return;
@@ -134,9 +85,9 @@ const useSearch = ({
 
       locationRef.current = location;
       submittedSearchRef.current = { place: value, filterParam };
-      nextPageTokenRef.current = token;
-      setHasNextPage(Boolean(token));
-      setPlaceList(items);
+      nextPageTokenRef.current = paged.nextPageToken;
+      setHasNextPage(Boolean(paged.nextPageToken));
+      setPlaceList(paged.items);
     } catch {
       if (generation !== searchGenerationRef.current) {
         return;

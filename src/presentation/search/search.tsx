@@ -55,6 +55,7 @@ const CardListFactory = ({
     onEndReached={loadMore}
     loadingMore={loadingMore}
     hasNextPage={hasNextPage}
+    fillViewport
   />
 );
 

@@ -3,7 +3,10 @@ import {
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  StyleProp,
+  ViewStyle,
 } from 'react-native';
+import { SHORT_PAGE_ITEM_THRESHOLD } from '../../helpers/paging';
 import ListCard from '../listCard';
 import LoadingMoreSkeleton from './loadingMoreSkeleton';
 import {
@@ -35,20 +38,13 @@ type Props = {
   showMoreDetails: (place: Place) => void;
   onEndReached?: () => void;
   loadingMore?: boolean;
-  /** Optional hint; loadMore hooks already no-op without a token. */
   hasNextPage?: boolean;
+  fillViewport?: boolean;
 };
 
-/** Distance from the end (px) that should trigger the next page. */
 const END_REACHED_PADDING = 160;
-
-/**
- * Fewer cards than this cannot fill a phone viewport with our ListCard.
- * Used when FlatList content size is missing (common for non-scrollable lists).
- */
-const SHORT_PAGE_ITEM_THRESHOLD = 4;
-
 const SHORT_PAGE_FETCH_DELAY_MS = 100;
+const MAX_SHORT_PAGE_ATTEMPTS = 2;
 
 const CardList = ({
   title,
@@ -61,13 +57,14 @@ const CardList = ({
   onEndReached,
   loadingMore = false,
   hasNextPage,
+  fillViewport = false,
 }: Props) => {
   const hasHeader = Boolean(title) || showSeeAllButton;
   const listHeightRef = useRef(0);
   const contentHeightRef = useRef(0);
   const placeListLengthRef = useRef(placeList.length);
-  // Prevents short-page auto-fetch from retry-looping when loadMore fails.
   const shortPageFetchRequestedRef = useRef(false);
+  const shortPageAttemptsRef = useRef(0);
   const loadingMoreRef = useRef(loadingMore);
   const onEndReachedRef = useRef(onEndReached);
   const hasNextPageRef = useRef(hasNextPage);
@@ -79,11 +76,16 @@ const CardList = ({
 
   useEffect(() => {
     shortPageFetchRequestedRef.current = false;
+    shortPageAttemptsRef.current = 0;
   }, [placeList.length]);
 
+  useEffect(() => {
+    if (!loadingMore) {
+      shortPageFetchRequestedRef.current = false;
+    }
+  }, [loadingMore]);
+
   const requestMore = useCallback(() => {
-    // Explicit false blocks; undefined (Home) and true allow. Hooks still
-    // no-op without a nextPageToken.
     if (
       !onEndReachedRef.current ||
       loadingMoreRef.current ||
@@ -119,13 +121,19 @@ const CardList = ({
         contentHeightRef.current > listHeightRef.current
       ) {
         shortPageFetchRequestedRef.current = false;
+        shortPageAttemptsRef.current = 0;
       }
       return;
     }
-    if (shortPageFetchRequestedRef.current || loadingMoreRef.current) {
+    if (
+      shortPageFetchRequestedRef.current ||
+      loadingMoreRef.current ||
+      shortPageAttemptsRef.current >= MAX_SHORT_PAGE_ATTEMPTS
+    ) {
       return;
     }
     shortPageFetchRequestedRef.current = true;
+    shortPageAttemptsRef.current += 1;
     requestMore();
   }, [requestMore, shouldFillViewport]);
 
@@ -155,8 +163,12 @@ const CardList = ({
     }
   };
 
+  const listStyle: StyleProp<ViewStyle> | undefined = fillViewport
+    ? { flex: 1 }
+    : undefined;
+
   return (
-    <Container testID="card_list_container_id">
+    <Container testID="card_list_container_id" fillViewport={fillViewport}>
       <HeaderWrapper hasHeader={hasHeader}>
         <Title testID="title_id">{title}</Title>
         {showSeeAllButton && (
@@ -177,6 +189,7 @@ const CardList = ({
         renderItem={({ item, index }) =>
           factoryListCard(index, item, favorite, showMoreDetails)
         }
+        style={listStyle}
         onLayout={onListLayout}
         onContentSizeChange={onContentSizeChange}
         onScroll={onScroll}

@@ -12,11 +12,6 @@ type Props = {
   testID?: string;
 };
 
-/**
- * Full-width load-more footer matching ListCard size. Outer View keeps a
- * stable Maestro/testID host; pulse + shine run on Animated children only
- * (opacity on the host hid the node from Android accessibility during E2E).
- */
 const LoadingMoreSkeleton = ({ testID }: Props) => {
   const theme = useTheme();
   const pulse = useRef(new Animated.Value(PULSE_MIN)).current;
@@ -24,7 +19,6 @@ const LoadingMoreSkeleton = ({ testID }: Props) => {
   const [frameWidth, setFrameWidth] = useState(theme.tokens.cardHeight);
 
   useEffect(() => {
-    // Jest fake timers can leave RAF undefined; keep a static skeleton then.
     if (typeof requestAnimationFrame !== 'function') {
       return undefined;
     }

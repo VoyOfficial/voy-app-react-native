@@ -7,8 +7,13 @@ type HeaderWrapperProps = {
   hasHeader?: boolean;
 };
 
-export const Container = styled.View`
-  flex: 1;
+type FillViewportProps = {
+  fillViewport?: boolean;
+};
+
+export const Container = styled.View<FillViewportProps>`
+  ${({ fillViewport }: FillViewportProps) =>
+    fillViewport ? 'flex: 1;' : ''}
 `;
 
 export const HeaderWrapper = styled.View<HeaderWrapperProps>`
@@ -40,22 +45,18 @@ const ItemSeparator = styled.View`
 export const List = styled.FlatList.attrs({
   showsVerticalScrollIndicator: false,
   ItemSeparatorComponent: ItemSeparator,
-  style: { flex: 1 },
 })`` as unknown as typeof FlatList;
 
-/** Full-width placeholder matching ListCard size while the next page loads. */
 export const SkeletonFrame = styled(Animated.View)`
   align-self: stretch;
   width: 100%;
   height: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
   margin-top: ${({ theme }: ThemeProps) => theme.tokens.listGap}px;
   border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
-  /* border (not surfaceSecondary): light theme surfaceSecondary == screen bg */
   background-color: ${({ theme }: ThemeProps) => theme.colors.appColors.border};
   overflow: hidden;
 `;
 
-/** Sliding highlight band for the load-more shimmer. */
 export const SkeletonShine = styled(Animated.View)`
   position: absolute;
   top: 0;

@@ -4,6 +4,10 @@ import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
 import { Place } from '../components/cardList';
 import { GenericObject } from '../../main/types/genericObject';
+import {
+  appendShortPageIfNeeded,
+  nextTokenAfterPage,
+} from '../helpers/paging';
 import getPlacesByOrigin from './helpers/getPlacesByOrigin';
 import { Origin } from './origin';
 
@@ -28,14 +32,6 @@ type Props = {
 
 type UserLocation = { lat: string; long: string };
 
-/** First pages this small cannot fill the list viewport — prefetch page 2. */
-const SHORT_PAGE_ITEM_THRESHOLD = 4;
-
-const nextTokenAfterPage = (
-  items: unknown[],
-  nextPageToken?: string,
-): string | undefined => (items.length === 0 ? undefined : nextPageToken);
-
 const usePlaceList = ({
   navigate,
   origin,
@@ -49,14 +45,22 @@ const usePlaceList = ({
   const nextPageTokenRef = useRef<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const locationRef = useRef<UserLocation>({ lat: '', long: '' });
+  const mountedRef = useRef(true);
 
   useEffect(() => {
+    mountedRef.current = true;
     getPlaces();
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const getPlaces = async () => {
     try {
       const userLocation = await getUserLocation();
+      if (!mountedRef.current) {
+        return;
+      }
       locationRef.current = userLocation;
       const response = await getPlacesByOrigin(
         origin,
@@ -65,60 +69,34 @@ const usePlaceList = ({
         userLocation,
       );
 
-      // Prefetch page 2 before committing the list so CardList cannot race
-      // short-page fill against loadingMoreRef / an in-flight page-1 paint.
-      let items = response.items;
-      let token = nextTokenAfterPage(
-        response.items,
-        response.nextPageToken,
-      );
+      if (!mountedRef.current) {
+        return;
+      }
 
-      // eslint-disable-next-line no-console
-      console.log(
-        `[voy-paging] placeList(${origin}) page1 items=${
-          response.items.length
-        } token=${token || '-'} rawToken=${response.nextPageToken || '-'}`,
-      );
-
-      if (
-        token &&
-        items.length > 0 &&
-        items.length <= SHORT_PAGE_ITEM_THRESHOLD
-      ) {
-        // eslint-disable-next-line no-console
-        console.log(`[voy-paging] placeList(${origin}) entering prefetch`);
-        try {
-          const more = await getPlacesByOrigin(
+      const paged = await appendShortPageIfNeeded(
+        response,
+        (token) =>
+          getPlacesByOrigin(
             origin,
             listRecommendations,
             listPlaces,
             userLocation,
             token,
-          );
-          if (more.items.length > 0) {
-            items = [...items, ...more.items];
-          }
-          token = nextTokenAfterPage(more.items, more.nextPageToken);
-          // eslint-disable-next-line no-console
-          console.log(
-            `[voy-paging] placeList(${origin}) prefetch items=${
-              more.items.length
-            } token=${token || '-'} total=${items.length}`,
-          );
-        } catch (error) {
-          // eslint-disable-next-line no-console
-          console.log(
-            `[voy-paging] placeList(${origin}) prefetch error ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        }
+          ),
+        () => !mountedRef.current,
+      );
+
+      if (!mountedRef.current) {
+        return;
       }
 
-      nextPageTokenRef.current = token;
-      setHasNextPage(Boolean(token));
-      setPlaces(items);
+      nextPageTokenRef.current = paged.nextPageToken;
+      setHasNextPage(Boolean(paged.nextPageToken));
+      setPlaces(paged.items);
     } catch {
+      if (!mountedRef.current) {
+        return;
+      }
       nextPageTokenRef.current = undefined;
       setHasNextPage(false);
       setPlaces([]);
@@ -152,6 +130,9 @@ const usePlaceList = ({
         locationRef.current,
         token,
       );
+      if (!mountedRef.current) {
+        return;
+      }
       const nextToken = nextTokenAfterPage(
         response.items,
         response.nextPageToken,
@@ -163,8 +144,10 @@ const usePlaceList = ({
       }
     } catch {
     } finally {
-      loadingMoreRef.current = false;
-      setLoadingMore(false);
+      if (mountedRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
   };
 

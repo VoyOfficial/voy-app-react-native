@@ -27,6 +27,7 @@ const PlaceList = ({
         onEndReached={loadMore}
         loadingMore={loadingMore}
         hasNextPage={hasNextPage}
+        fillViewport
       />
     </Wrapper>
   );
