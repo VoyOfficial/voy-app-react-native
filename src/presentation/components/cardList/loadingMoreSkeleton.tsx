@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import { useTheme } from 'styled-components/native';
 import { SkeletonFrame, SkeletonShine } from './styles';
 
@@ -12,6 +12,11 @@ type Props = {
   testID?: string;
 };
 
+/**
+ * Square load-more footer. Outer View keeps a stable Maestro/testID host;
+ * pulse + shine run on Animated children only (opacity on the host hid the
+ * node from Android accessibility during E2E).
+ */
 const LoadingMoreSkeleton = ({ testID }: Props) => {
   const theme = useTheme();
   const pulse = useRef(new Animated.Value(PULSE_MIN)).current;
@@ -65,20 +70,21 @@ const LoadingMoreSkeleton = ({ testID }: Props) => {
   });
 
   return (
-    <SkeletonFrame
+    <View
       testID={testID}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Carregando mais lugares"
       importantForAccessibility="yes"
-      style={{ opacity: pulse }}
     >
-      <SkeletonShine
-        style={{
-          transform: [{ translateX: shineTranslateX }],
-        }}
-      />
-    </SkeletonFrame>
+      <SkeletonFrame style={{ opacity: pulse }}>
+        <SkeletonShine
+          style={{
+            transform: [{ translateX: shineTranslateX }],
+          }}
+        />
+      </SkeletonFrame>
+    </View>
   );
 };
 

@@ -1,6 +1,6 @@
 # Search scroll → loadMore: PAGE_SIZE=6 then page-2 E2E Cafe Indie.
-# CI holds page-2 (E2E_MOCK_PAGE2_DELAY_MS) so list_loading_more_id stays
-# visible long enough for scrollUntilVisible + skeleton screenshot.
+# Reach last page-1 card, swipe to trigger loadMore, capture skeleton while
+# CI mock holds page-2 (E2E_MOCK_PAGE2_DELAY_MS), then wait for page-2 card.
 appId: com.voy
 ---
 - startRecording: search-load-more
@@ -37,9 +37,16 @@ appId: com.voy
 - takeScreenshot: search-load-more-page-1
 - scrollUntilVisible:
     element:
-      id: "list_loading_more_id"
+      id: "title_5_id"
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
+    visibilityPercentage: 50
+- swipe:
+    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: "list_loading_more_id"
+    timeout: 8000
 - takeScreenshot: search-load-more-skeleton
 - extendedWaitUntil:
     visible:

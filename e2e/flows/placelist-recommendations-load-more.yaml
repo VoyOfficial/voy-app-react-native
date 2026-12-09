@@ -1,5 +1,5 @@
 # Recomendações scroll → loadMore → E2E Sushi House.
-# scrollUntilVisible targets the load-more skeleton while CI delays page-2.
+# Capture load-more skeleton while CI delays page-2.
 appId: com.voy
 ---
 - startRecording: placelist-recommendations-load-more
@@ -34,9 +34,16 @@ appId: com.voy
 - takeScreenshot: recommendations-load-more-page-1
 - scrollUntilVisible:
     element:
-      id: "list_loading_more_id"
+      id: "title_5_id"
     direction: DOWN
-    timeout: 30000
+    timeout: 60000
+    visibilityPercentage: 50
+- swipe:
+    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: "list_loading_more_id"
+    timeout: 8000
 - takeScreenshot: recommendations-load-more-skeleton
 - extendedWaitUntil:
     visible:
