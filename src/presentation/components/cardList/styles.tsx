@@ -49,8 +49,8 @@ export const SkeletonFrame = styled(Animated.View)`
   height: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
   margin-top: ${({ theme }: ThemeProps) => theme.tokens.listGap}px;
   border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
-  background-color: ${({ theme }: ThemeProps) =>
-    theme.colors.appColors.surfaceSecondary};
+  /* border (not surfaceSecondary): light theme surfaceSecondary == screen bg */
+  background-color: ${({ theme }: ThemeProps) => theme.colors.appColors.border};
   overflow: hidden;
 `;
 
@@ -62,5 +62,5 @@ export const SkeletonShine = styled(Animated.View)`
   width: 42%;
   background-color: ${({ theme }: ThemeProps) =>
     theme.colors.themeColors.primary.contrast};
-  opacity: 0.22;
+  opacity: 0.45;
 `;
