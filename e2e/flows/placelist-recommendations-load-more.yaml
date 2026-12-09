@@ -1,5 +1,4 @@
-# PlaceList Recomendações: Ver todos → scroll past page 1 → append page 2 (E2E Teatro Municipal).
-# Explicit UP swipes after title_9 force FlatList onEndReached (Maestro scroll alone is not enough).
+# PlaceList Recomendações loadMore via load_more_button_id → E2E Cafe Specialty.
 appId: com.voy
 ---
 - startRecording: placelist-recommendations-load-more
@@ -30,28 +29,15 @@ appId: com.voy
       text: "E2E Spot Recomendado"
     timeout: 60000
 - takeScreenshot: recommendations-load-more-page-1
-- scrollUntilVisible:
-    element:
-      id: "title_9_id"
-    direction: DOWN
-    timeout: 60000
-    speed: 40
-    visibilityPercentage: 50
-- swipe:
-    direction: UP
-    duration: 800
-- swipe:
-    direction: UP
-    duration: 800
-- swipe:
-    direction: UP
-    duration: 800
+- tapOn:
+    id: "load_more_button_id"
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "title_10_id"
-      text: "E2E Teatro Municipal"
+      id: "title_2_id"
+      text: "E2E Cafe Specialty"
     timeout: 60000
 - assertVisible:
-    id: "list_card_10_id"
+    id: "list_card_2_id"
 - takeScreenshot: recommendations-load-more-page-2
 - stopRecording

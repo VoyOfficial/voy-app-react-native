@@ -1,5 +1,4 @@
-# PlaceList Descobrir: Ver todos → scroll past page 1 → append page 2 (E2E Academia Pulse).
-# Explicit UP swipes after title_9 force FlatList onEndReached (Maestro scroll alone is not enough).
+# PlaceList Descobrir loadMore via load_more_button_id → E2E Padaria Aurora.
 appId: com.voy
 ---
 - startRecording: placelist-descobrir-load-more
@@ -30,28 +29,15 @@ appId: com.voy
       text: "E2E Cafe Central"
     timeout: 60000
 - takeScreenshot: descobrir-load-more-page-1
-- scrollUntilVisible:
-    element:
-      id: "title_9_id"
-    direction: DOWN
-    timeout: 60000
-    speed: 40
-    visibilityPercentage: 50
-- swipe:
-    direction: UP
-    duration: 800
-- swipe:
-    direction: UP
-    duration: 800
-- swipe:
-    direction: UP
-    duration: 800
+- tapOn:
+    id: "load_more_button_id"
+    optional: true
 - extendedWaitUntil:
     visible:
-      id: "title_10_id"
-      text: "E2E Academia Pulse"
+      id: "title_2_id"
+      text: "E2E Padaria Aurora"
     timeout: 60000
 - assertVisible:
-    id: "list_card_10_id"
+    id: "list_card_2_id"
 - takeScreenshot: descobrir-load-more-page-2
 - stopRecording

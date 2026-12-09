@@ -39,6 +39,7 @@ const useSearch = ({
   const [searchValue, setSearchValue] = useState('');
   const [placeList, setPlaceList] = useState<Array<Place>>([]);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const nextPageTokenRef = useRef<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const submittedSearchRef = useRef<SubmittedSearch | null>(null);
@@ -59,6 +60,7 @@ const useSearch = ({
     nextPageTokenRef.current = undefined;
     loadingMoreRef.current = false;
     setLoadingMore(false);
+    setHasNextPage(false);
 
     try {
       const coordinates = await locationService.getCurrentPosition();
@@ -76,10 +78,9 @@ const useSearch = ({
       // never pages with coordinates from a superseded in-flight search.
       locationRef.current = location;
       submittedSearchRef.current = { place: value, filterParam };
-      nextPageTokenRef.current = nextTokenAfterPage(
-        result.items,
-        result.nextPageToken,
-      );
+      const token = nextTokenAfterPage(result.items, result.nextPageToken);
+      nextPageTokenRef.current = token;
+      setHasNextPage(Boolean(token));
       setPlaceList(result.items);
     } catch {
       if (generation !== searchGenerationRef.current) {
@@ -87,6 +88,7 @@ const useSearch = ({
       }
       submittedSearchRef.current = null;
       nextPageTokenRef.current = undefined;
+      setHasNextPage(false);
       setPlaceList([]);
     }
   };
@@ -112,10 +114,12 @@ const useSearch = ({
         return;
       }
 
-      nextPageTokenRef.current = nextTokenAfterPage(
+      const nextToken = nextTokenAfterPage(
         result.items,
         result.nextPageToken,
       );
+      nextPageTokenRef.current = nextToken;
+      setHasNextPage(Boolean(nextToken));
       if (result.items.length > 0) {
         setPlaceList((prev) => [...prev, ...result.items]);
       }
@@ -142,6 +146,7 @@ const useSearch = ({
     goBack: back,
     loadMore,
     loadingMore,
+    hasNextPage,
     placeList,
     searchTo,
     searchValue,

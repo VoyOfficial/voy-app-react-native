@@ -15,6 +15,7 @@ export type PlaceListViewModel = {
   showMoreDetails: (place: Place) => void;
   loadMore: () => Promise<void>;
   loadingMore: boolean;
+  hasNextPage: boolean;
 };
 
 type Props = {
@@ -41,6 +42,7 @@ const usePlaceList = ({
 }: Props): PlaceListViewModel => {
   const [places, setPlaces] = useState<Place[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const nextPageTokenRef = useRef<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const locationRef = useRef<UserLocation>({ lat: '', long: '' });
@@ -59,13 +61,16 @@ const usePlaceList = ({
         listPlaces,
         userLocation,
       );
-      nextPageTokenRef.current = nextTokenAfterPage(
+      const token = nextTokenAfterPage(
         response.items,
         response.nextPageToken,
       );
+      nextPageTokenRef.current = token;
+      setHasNextPage(Boolean(token));
       setPlaces(response.items);
     } catch {
       nextPageTokenRef.current = undefined;
+      setHasNextPage(false);
       setPlaces([]);
     }
   };
@@ -97,10 +102,12 @@ const usePlaceList = ({
         locationRef.current,
         token,
       );
-      nextPageTokenRef.current = nextTokenAfterPage(
+      const nextToken = nextTokenAfterPage(
         response.items,
         response.nextPageToken,
       );
+      nextPageTokenRef.current = nextToken;
+      setHasNextPage(Boolean(nextToken));
       if (response.items.length > 0) {
         setPlaces((prev) => [...prev, ...response.items]);
       }
@@ -121,6 +128,7 @@ const usePlaceList = ({
     showMoreDetails,
     loadMore,
     loadingMore,
+    hasNextPage,
   };
 };
 

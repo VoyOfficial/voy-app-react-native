@@ -98,9 +98,40 @@ describe('Components: CardList', () => {
 
     expect(queryByTestId('see_all_button_id')).not.toBeTruthy();
   });
+
+  test('should call onEndReached when pressing load more', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+    });
+
+    fireEvent.press(getByTestId('load_more_button_id'));
+
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+  });
+
+  test('should not show load more when hasNextPage is false', () => {
+    const {
+      sut: { queryByTestId },
+    } = makeSut('', true, '', { hasNextPage: false });
+
+    expect(queryByTestId('load_more_button_id')).not.toBeTruthy();
+  });
 });
 
-const makeSut = (title = '', showSeeAllButton = true, seeAllBy = '') => {
+const makeSut = (
+  title = '',
+  showSeeAllButton = true,
+  seeAllBy = '',
+  extras: {
+    hasNextPage?: boolean;
+    onEndReached?: () => void;
+    loadingMore?: boolean;
+  } = {},
+) => {
   const placeList = placeListFactory(5);
   const seeAll = jest.fn();
   const favorite = jest.fn();
@@ -115,6 +146,9 @@ const makeSut = (title = '', showSeeAllButton = true, seeAllBy = '') => {
       showMoreDetails={showMoreDetails}
       showSeeAllButton={showSeeAllButton}
       seeAllBy={seeAllBy}
+      hasNextPage={extras.hasNextPage}
+      onEndReached={extras.onEndReached}
+      loadingMore={extras.loadingMore}
     />,
   );
 

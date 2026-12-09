@@ -9,7 +9,9 @@
  */
 
 const LIST_SIZE = 20;
-const PAGE_SIZE = 10;
+// Keep first page short so CardList fill-viewport loadMore runs in Maestro
+// (FlatList onEndReached is not reliably driven by accessibility scrolls).
+const PAGE_SIZE = 2;
 const PAGE_2_TOKEN = 'e2e-page-2';
 
 /** Labels mirror src/domain/enums/Filter.ts */

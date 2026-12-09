@@ -19,7 +19,7 @@ Spike [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110): sm
 | `smoke-home-search.yaml` | Home lists + Search results with title/rating/distance from mock |
 | `search-filter-order.yaml` | Re-search after changing order/filter; list adapts (Mais avaliados → Mais próximo → Cafeteiras) |
 | `search-place-details.yaml` | Tap search card → Place Details title/description/rating |
-| `search-load-more.yaml` | Search infinite scroll: page 1 → scroll → `title_10_id` from page 2 |
+| `search-load-more.yaml` | Search loadMore: short page 1 → fill-viewport append → `title_2_id` |
 | `placelist-descobrir-load-more.yaml` | PlaceList Descobrir (`see_all_button_id`) loadMore append |
 | `placelist-recommendations-load-more.yaml` | PlaceList Recomendações (`onpress-see-all`) loadMore append |
 
@@ -28,7 +28,7 @@ Spike [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110): sm
 - Home / Search: `search_button_id`, `search_input_id`, `list_card_0_id`, `title_0_id`, `rating_0_id`, `distance_of_local_0_id`
 - Filter: `filter_button_id`, `filter_panel_id`, `order_by_button_id`, `order_options_id`, `order_button_*_id`, `filter_by_button_id`, `filter_options_id`, `filter_button_*_id`
 - Details: `place_details_container_id`, `title_id`, `description_id`, `rating_id`
-- PlaceList / loadMore: `see_all_button_id`, `onpress-see-all`, `place_list_screen_id`, `title_9_id`, `title_10_id`, `list_card_10_id`
+- PlaceList / loadMore: `see_all_button_id`, `onpress-see-all`, `place_list_screen_id`, `load_more_button_id`, `title_2_id`, `list_card_2_id`
 
 Do not add text/xpath selectors. If a screen lacks a `testID`, add the minimum one in presentation and keep the flow on ids.
 
@@ -43,7 +43,7 @@ Do not add text/xpath selectors. If a screen lacks a `testID`, add the minimum o
 
 Base URL the app must use: `{API_URL}` where `API_URL` ends with `/api/registration`.
 
-Catalog size is 20 (`LIST_SIZE`); list/search return pages of 10 (`PAGE_SIZE`) with `nextPageToken=e2e-page-2` on page 1. Passing that token returns the remaining items without a further token.
+Catalog size is 20 (`LIST_SIZE`); list/search return a short first page (`PAGE_SIZE=2`) with `nextPageToken=e2e-page-2`. Passing that token returns the remaining items without a further token. The short page lets CardList fill-viewport `loadMore` run under Maestro (accessibility scrolls do not reliably fire `FlatList.onEndReached`).
 
 | Method | Path | Response |
 |--------|------|----------|

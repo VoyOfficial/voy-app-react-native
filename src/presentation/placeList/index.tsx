@@ -10,6 +10,7 @@ const PlaceList = ({
   showMoreDetails,
   loadMore,
   loadingMore,
+  hasNextPage,
 }: PlaceListViewModel) => {
   const headerHeight = useHeaderHeight();
 
@@ -25,6 +26,7 @@ const PlaceList = ({
         seeAllBy=""
         onEndReached={loadMore}
         loadingMore={loadingMore}
+        hasNextPage={hasNextPage}
       />
     </Wrapper>
   );

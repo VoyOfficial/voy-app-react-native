@@ -223,6 +223,7 @@ describe('Presentation: Search', () => {
             goBack={() => {}}
             loadMore={async () => {}}
             loadingMore={false}
+        hasNextPage={false}
           />
         </Provider>
       </ThemeProvider>
@@ -292,6 +293,7 @@ const makeSut = (
         goBack={goBack}
         loadMore={async () => {}}
         loadingMore={false}
+        hasNextPage={false}
       />
     </Provider>,
   );

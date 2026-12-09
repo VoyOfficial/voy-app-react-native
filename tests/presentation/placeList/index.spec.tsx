@@ -84,6 +84,7 @@ const makeSut = () => {
       showMoreDetails={showMoreDetailsSpy}
       loadMore={async () => {}}
       loadingMore={false}
+      hasNextPage={false}
     />,
   );
 
