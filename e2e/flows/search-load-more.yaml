@@ -1,5 +1,4 @@
-# Proves Search loadMore append via nextPageToken.
-# Mock PAGE_SIZE=2; tap load_more_button_id (Maestro cannot drive FlatList.onEndReached).
+# Infinite scroll: page 1 (PAGE_SIZE=2) then append page 2 as the list fills / user scrolls.
 # Mais avaliados → page-2 first card is E2E Cafe Pet Friendly (index 2).
 appId: com.voy
 ---
@@ -33,12 +32,16 @@ appId: com.voy
 - assertVisible:
     id: "list_card_0_id"
 - takeScreenshot: search-load-more-page-1
-- extendedWaitUntil:
-    visible:
-      id: "load_more_button_id"
-    timeout: 30000
-- tapOn:
-    id: "load_more_button_id"
+# Short first page should auto-fetch; swipes also drive onScroll near-end loadMore.
+- swipe:
+    direction: UP
+    duration: 400
+- swipe:
+    direction: UP
+    duration: 400
+- swipe:
+    direction: UP
+    duration: 400
 - extendedWaitUntil:
     visible:
       id: "title_2_id"

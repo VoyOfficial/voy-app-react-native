@@ -1,4 +1,4 @@
-# PlaceList Recomendações loadMore via load_more_button_id → E2E Cafe Specialty.
+# PlaceList Recomendações infinite scroll → page-2 first card E2E Cafe Specialty.
 appId: com.voy
 ---
 - startRecording: placelist-recommendations-load-more
@@ -29,12 +29,15 @@ appId: com.voy
       text: "E2E Spot Recomendado"
     timeout: 60000
 - takeScreenshot: recommendations-load-more-page-1
-- extendedWaitUntil:
-    visible:
-      id: "load_more_button_id"
-    timeout: 30000
-- tapOn:
-    id: "load_more_button_id"
+- swipe:
+    direction: UP
+    duration: 400
+- swipe:
+    direction: UP
+    duration: 400
+- swipe:
+    direction: UP
+    duration: 400
 - extendedWaitUntil:
     visible:
       id: "title_2_id"

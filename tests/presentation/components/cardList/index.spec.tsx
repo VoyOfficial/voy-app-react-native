@@ -99,7 +99,7 @@ describe('Components: CardList', () => {
     expect(queryByTestId('see_all_button_id')).not.toBeTruthy();
   });
 
-  test('should call onEndReached when pressing load more', () => {
+  test('should request next page when scrolling near the end', () => {
     const onEndReached = jest.fn();
     const {
       sut: { getByTestId },
@@ -108,17 +108,35 @@ describe('Components: CardList', () => {
       onEndReached,
     });
 
-    fireEvent.press(getByTestId('load_more_button_id'));
+    fireEvent.scroll(getByTestId('place_list_id'), {
+      nativeEvent: {
+        contentOffset: { y: 500, x: 0 },
+        contentSize: { height: 600, width: 400 },
+        layoutMeasurement: { height: 400, width: 400 },
+      },
+    });
 
-    expect(onEndReached).toHaveBeenCalledTimes(1);
+    expect(onEndReached).toHaveBeenCalled();
   });
 
-  test('should not show load more when hasNextPage is false', () => {
+  test('should not request next page on scroll when hasNextPage is false', () => {
+    const onEndReached = jest.fn();
     const {
-      sut: { queryByTestId },
-    } = makeSut('', true, '', { hasNextPage: false });
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: false,
+      onEndReached,
+    });
 
-    expect(queryByTestId('load_more_button_id')).not.toBeTruthy();
+    fireEvent.scroll(getByTestId('place_list_id'), {
+      nativeEvent: {
+        contentOffset: { y: 500, x: 0 },
+        contentSize: { height: 600, width: 400 },
+        layoutMeasurement: { height: 400, width: 400 },
+      },
+    });
+
+    expect(onEndReached).not.toHaveBeenCalled();
   });
 });
 

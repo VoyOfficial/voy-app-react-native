@@ -1,5 +1,10 @@
-import React from 'react';
-import { ActivityIndicator, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import {
+  ActivityIndicator,
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+} from 'react-native';
 import { useTheme } from 'styled-components/native';
 import ListCard from '../listCard';
 import {
@@ -34,6 +39,9 @@ type Props = {
   hasNextPage?: boolean;
 };
 
+/** Distance from the end (px) that should trigger the next page. */
+const END_REACHED_PADDING = 160;
+
 const CardList = ({
   title,
   seeAllBy,
@@ -48,6 +56,55 @@ const CardList = ({
 }: Props) => {
   const theme = useTheme();
   const hasHeader = Boolean(title) || showSeeAllButton;
+  const listHeightRef = useRef(0);
+  // Prevents short-page auto-fetch from retry-looping when loadMore fails.
+  const shortPageFetchRequestedRef = useRef(false);
+
+  useEffect(() => {
+    shortPageFetchRequestedRef.current = false;
+  }, [placeList.length]);
+
+  const requestMore = useCallback(() => {
+    if (!onEndReached || !hasNextPage || loadingMore) {
+      return;
+    }
+    onEndReached();
+  }, [onEndReached, hasNextPage, loadingMore]);
+
+  const onListLayout = (event: LayoutChangeEvent) => {
+    listHeightRef.current = event.nativeEvent.layout.height;
+  };
+
+  const fillViewportIfShort = (contentHeight: number) => {
+    const viewport = listHeightRef.current;
+    if (viewport <= 0 || contentHeight <= 0) {
+      return;
+    }
+    if (contentHeight > viewport) {
+      shortPageFetchRequestedRef.current = false;
+      return;
+    }
+    if (
+      shortPageFetchRequestedRef.current ||
+      !hasNextPage ||
+      loadingMore ||
+      !onEndReached
+    ) {
+      return;
+    }
+    shortPageFetchRequestedRef.current = true;
+    onEndReached();
+  };
+
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
+    if (
+      layoutMeasurement.height + contentOffset.y >=
+      contentSize.height - END_REACHED_PADDING
+    ) {
+      requestMore();
+    }
+  };
 
   return (
     <Container testID="card_list_container_id">
@@ -71,8 +128,12 @@ const CardList = ({
         renderItem={({ item, index }) =>
           factoryListCard(index, item, favorite, showMoreDetails)
         }
-        onEndReached={onEndReached}
-        onEndReachedThreshold={0.4}
+        onLayout={onListLayout}
+        onContentSizeChange={(_width, height) => fillViewportIfShort(height)}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        onEndReached={requestMore}
+        onEndReachedThreshold={0.3}
         ListFooterComponent={
           loadingMore ? (
             <ActivityIndicator
@@ -82,25 +143,6 @@ const CardList = ({
           ) : null
         }
       />
-      {/*
-        Keep load-more outside FlatList. Maestro accessibility taps on
-        ListFooterComponent often do not invoke RN onPress (CI: tap completed,
-        but mock never received nextPageToken).
-      */}
-      {hasNextPage && !loadingMore ? (
-        <Pressable
-          testID="load_more_button_id"
-          accessibilityRole="button"
-          accessibilityLabel="Carregar mais"
-          onPress={() => onEndReached?.()}
-          style={{
-            paddingVertical: theme.spacings.padding.md,
-            alignItems: 'center',
-          }}
-        >
-          <SeeAll testID="load_more_label_id">Carregar mais</SeeAll>
-        </Pressable>
-      ) : null}
     </Container>
   );
 };
