@@ -73,6 +73,8 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
           list={placeListFactory(2)}
           favorite={() => {}}
           showMoreDetails={() => {}}
+          loadMore={async () => {}}
+          loadingMore={false}
         />,
         { theme },
       );
@@ -209,6 +211,8 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
             showFilterOptions
             showMoreDetails={() => {}}
             goBack={() => {}}
+            loadMore={async () => {}}
+            loadingMore={false}
           />
         </Provider>,
         { theme },

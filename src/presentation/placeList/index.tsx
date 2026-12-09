@@ -4,7 +4,13 @@ import CardList from '../components/cardList';
 import { PlaceListViewModel } from './usePlaceList';
 import { Wrapper } from './styles';
 
-const PlaceList = ({ list, favorite, showMoreDetails }: PlaceListViewModel) => {
+const PlaceList = ({
+  list,
+  favorite,
+  showMoreDetails,
+  loadMore,
+  loadingMore,
+}: PlaceListViewModel) => {
   const headerHeight = useHeaderHeight();
 
   return (
@@ -17,6 +23,8 @@ const PlaceList = ({ list, favorite, showMoreDetails }: PlaceListViewModel) => {
         favorite={favorite}
         showMoreDetails={showMoreDetails}
         seeAllBy=""
+        onEndReached={loadMore}
+        loadingMore={loadingMore}
       />
     </Wrapper>
   );

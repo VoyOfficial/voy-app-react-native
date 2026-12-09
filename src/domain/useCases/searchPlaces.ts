@@ -1,4 +1,4 @@
-import SearchPlaceModel from '../models/searchPlaceModel';
+import { PaginatedResult, SearchPlaceModel } from '../models';
 import { FilterParam, Location } from '../params';
 
 export default interface SearchPlaces {
@@ -7,5 +7,5 @@ export default interface SearchPlaces {
     { types, ordination }: FilterParam,
     location: Location,
     nextPageToken?: string,
-  ): Promise<SearchPlaceModel[]>;
+  ): Promise<PaginatedResult<SearchPlaceModel>>;
 }

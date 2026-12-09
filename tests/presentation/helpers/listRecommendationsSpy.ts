@@ -1,10 +1,12 @@
 import { ListRecommendations } from '~/domain/useCases';
-import { RecommendationModel } from '~/domain/models';
+import { PaginatedResult, RecommendationModel } from '~/domain/models';
 import { recommendationModelFactory } from './recommendationModelFactory';
 
 export class ListRecommendationsSpy implements ListRecommendations {
   listCalled = 0;
   timeout = 0;
+  nextPageToken?: string;
+  paginatedResult?: PaginatedResult<RecommendationModel>;
 
   constructor(
     readonly recommendations: Array<RecommendationModel> = [
@@ -12,11 +14,20 @@ export class ListRecommendationsSpy implements ListRecommendations {
     ],
   ) {}
 
-  async list(): Promise<RecommendationModel[]> {
-    let recommendations: Array<RecommendationModel> = [];
+  async list(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _location?: { long: string; lat: string },
+    nextPageToken?: string,
+  ): Promise<PaginatedResult<RecommendationModel>> {
+    this.nextPageToken = nextPageToken;
+    let result: PaginatedResult<RecommendationModel> = { items: [] };
     const complete = () => {
       this.listCalled += 1;
-      recommendations = this.recommendations;
+      result =
+        this.paginatedResult ||
+        ({
+          items: this.recommendations,
+        } as PaginatedResult<RecommendationModel>);
     };
 
     if (this.timeout > 0) {
@@ -27,7 +38,7 @@ export class ListRecommendationsSpy implements ListRecommendations {
       complete();
     }
 
-    return recommendations;
+    return result;
   }
 
   addTimeout(timeout: number): void {

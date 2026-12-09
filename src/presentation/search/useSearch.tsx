@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { LocationService } from '~/domain/protocols';
 import { SearchPlaces } from '~/domain/useCases';
+import { FilterParam } from '~/domain/params';
 import { Routes } from '~/main/navigation';
 import { GenericObject } from '../../main/types/genericObject';
 import { Place } from '../components/cardList';
@@ -10,23 +11,36 @@ import { SearchViewModel } from './search';
 type Props = {
   searchPlaces: SearchPlaces;
   locationService: LocationService;
-  nextPageToken: string;
   filterModel: FilterModel;
   goBack: () => void;
   navigate: (routeName: string, params?: GenericObject | undefined) => void;
 };
+
+type SubmittedSearch = {
+  place: string;
+  filterParam: FilterParam;
+};
+
+const nextTokenAfterPage = (
+  items: unknown[],
+  nextPageToken?: string,
+): string | undefined => (items.length === 0 ? undefined : nextPageToken);
 
 const useSearch = ({
   searchPlaces,
   locationService,
   filterModel,
   goBack,
-  nextPageToken,
   navigate,
 }: Props): SearchViewModel => {
   const [showFilterOptions, setShowFilterOptions] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [placeList, setPlaceList] = useState<Array<Place>>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const nextPageTokenRef = useRef<string | undefined>(undefined);
+  const loadingMoreRef = useRef(false);
+  const submittedSearchRef = useRef<SubmittedSearch | null>(null);
+  const searchGenerationRef = useRef(0);
 
   const filter = () => {
     setShowFilterOptions(!showFilterOptions);
@@ -37,35 +51,77 @@ const useSearch = ({
   };
 
   const searchTo = async (value: string) => {
-    const { ordination, types } = filterModel.toFilterParam();
+    const filterParam = filterModel.toFilterParam();
+    const generation = ++searchGenerationRef.current;
+    nextPageTokenRef.current = undefined;
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
+
+    try {
+      const coordinates = await locationService.getCurrentPosition();
+      const result = await searchPlaces.search(value, filterParam, {
+        lat: coordinates.latitude.toString(),
+        long: coordinates.longitude.toString(),
+      });
+
+      if (generation !== searchGenerationRef.current) {
+        return;
+      }
+
+      submittedSearchRef.current = { place: value, filterParam };
+      nextPageTokenRef.current = nextTokenAfterPage(
+        result.items,
+        result.nextPageToken,
+      );
+      setPlaceList(result.items);
+    } catch {
+      if (generation !== searchGenerationRef.current) {
+        return;
+      }
+      submittedSearchRef.current = null;
+      nextPageTokenRef.current = undefined;
+      setPlaceList([]);
+    }
+  };
+
+  const loadMore = async () => {
+    const token = nextPageTokenRef.current;
+    const submitted = submittedSearchRef.current;
+    if (!token || !submitted || loadingMoreRef.current) return;
+
+    const generation = searchGenerationRef.current;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+
     try {
       const coordinates = await locationService.getCurrentPosition();
       const result = await searchPlaces.search(
-        value,
-        { ordination, types },
+        submitted.place,
+        submitted.filterParam,
         {
           lat: coordinates.latitude.toString(),
           long: coordinates.longitude.toString(),
         },
-        nextPageToken,
+        token,
       );
 
-      const auxPlaceList: Array<Place> = [];
-      result.forEach((place) => {
-        auxPlaceList.push({
-          amountOfReviews: place.amountOfReviews,
-          imageUri: place.imageUri,
-          location: place.location,
-          myDistanceOfLocal: place.myDistanceOfLocal,
-          rating: place.rating,
-          title: place.title,
-          id: place.id,
-        });
-      });
+      if (generation !== searchGenerationRef.current) {
+        return;
+      }
 
-      setPlaceList(auxPlaceList);
+      nextPageTokenRef.current = nextTokenAfterPage(
+        result.items,
+        result.nextPageToken,
+      );
+      if (result.items.length > 0) {
+        setPlaceList((prev) => [...prev, ...result.items]);
+      }
     } catch {
-      setPlaceList([]);
+    } finally {
+      if (generation === searchGenerationRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
   };
 
@@ -81,6 +137,8 @@ const useSearch = ({
     changeSearch,
     filter,
     goBack: back,
+    loadMore,
+    loadingMore,
     placeList,
     searchTo,
     searchValue,

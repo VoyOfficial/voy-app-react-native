@@ -1,23 +1,29 @@
 import { ListPlaces } from '~/domain/useCases';
-import { PlaceModel } from '~/domain/models';
+import { PaginatedResult, PlaceModel } from '~/domain/models';
 import placeListFactory from './placeListFactory';
 
 export class ListPlacesSpy implements ListPlaces {
   listCalled = 0;
   timeout = 0;
+  nextPageToken?: string;
+  paginatedResult?: PaginatedResult<PlaceModel>;
 
   constructor(readonly places: Array<PlaceModel> = placeListFactory(5)) {}
 
   async list(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     location: { long: string; lat: string },
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     nextPageToken?: string | undefined,
-  ): Promise<PlaceModel[]> {
-    let places: Array<PlaceModel> = [];
+  ): Promise<PaginatedResult<PlaceModel>> {
+    this.nextPageToken = nextPageToken;
+    let result: PaginatedResult<PlaceModel> = { items: [] };
     const complete = () => {
       this.listCalled += 1;
-      places = this.places;
+      result =
+        this.paginatedResult ||
+        ({
+          items: this.places,
+        } as PaginatedResult<PlaceModel>);
     };
 
     if (this.timeout > 0) {
@@ -28,7 +34,7 @@ export class ListPlacesSpy implements ListPlaces {
       complete();
     }
 
-    return places;
+    return result;
   }
 
   addTimeout(timeout: number): void {

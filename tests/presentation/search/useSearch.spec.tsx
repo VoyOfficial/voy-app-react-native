@@ -1,7 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
-import { faker } from '@faker-js/faker';
 import { SearchPlaces } from '~/domain/useCases';
-import { SearchPlaceModel } from '~/domain/models';
+import { PaginatedResult, SearchPlaceModel } from '~/domain/models';
 import { FilterParam, Location } from '~/domain/params';
 import { Filter, Ordination } from '~/domain/enums';
 import { Coordinates, LocationService } from '~/domain/protocols';
@@ -16,22 +15,33 @@ class SearchPlacesFake implements SearchPlaces {
   public location: Location | undefined;
   public nextPageToken? = '';
   public list: SearchPlaceModel[] = [];
+  public pages: PaginatedResult<SearchPlaceModel>[] = [];
+  public callCount = 0;
+
   async search(
     place: string,
     { types, ordination }: FilterParam,
     location: Location,
     nextPageToken?: string | undefined,
-  ): Promise<SearchPlaceModel[]> {
+  ): Promise<PaginatedResult<SearchPlaceModel>> {
     this.place = place;
     this.nextPageToken = nextPageToken;
     this.filterParam = { ordination, types };
     this.location = location;
+    this.callCount += 1;
+
+    if (this.pages.length > 0) {
+      const pageIndex = nextPageToken ? 1 : 0;
+      const page = this.pages[Math.min(pageIndex, this.pages.length - 1)];
+      this.list = page.items;
+      return page;
+    }
 
     this.list = placeListFactory(5).map((item) => {
       return { ...item, isSaved: true };
     });
 
-    return this.list;
+    return { items: this.list };
   }
 }
 
@@ -54,7 +64,6 @@ const makeProps = (
   overrides: Partial<{
     searchPlaces: SearchPlaces;
     locationService: LocationService;
-    nextPageToken: string;
     filterModel: FilterModel;
     goBack: () => void;
     navigate: (routeName: string, params?: unknown) => void;
@@ -62,7 +71,6 @@ const makeProps = (
 ) => ({
   searchPlaces: new SearchPlacesFake(),
   locationService: new LocationServiceFake(defaultCoords),
-  nextPageToken: '',
   filterModel: new FilterModel(),
   goBack: () => {},
   navigate: () => {},
@@ -120,7 +128,6 @@ describe('Presentation: useSearch', () => {
   test('should obtain location then call search of SearchPlaces when searchTo runs', async () => {
     const searchPlaces = new SearchPlacesFake();
     const locationService = new LocationServiceFake(defaultCoords);
-    const nextPageToken = faker.datatype.uuid();
     const filterParam: FilterParam = {
       ordination: Ordination.MostCommented,
       types: [Filter.Restaurants],
@@ -130,7 +137,6 @@ describe('Presentation: useSearch', () => {
         makeProps({
           searchPlaces,
           locationService,
-          nextPageToken,
           filterModel: filterFrom(filterParam),
         }),
       ),
@@ -140,7 +146,7 @@ describe('Presentation: useSearch', () => {
 
     expect(locationService.called).toBe(true);
     expect(searchPlaces.place).toEqual('Malbec');
-    expect(searchPlaces.nextPageToken).toEqual(nextPageToken);
+    expect(searchPlaces.nextPageToken).toBeUndefined();
     expect(searchPlaces.filterParam).toEqual(filterParam);
     expect(searchPlaces.location).toEqual({
       lat: String(defaultCoords.latitude),
@@ -150,7 +156,6 @@ describe('Presentation: useSearch', () => {
 
   test('should get the placeList through of SearchPlaces when call searchTo function', async () => {
     const searchPlaces = new SearchPlacesFake();
-    const nextPageToken = faker.datatype.uuid();
     const filterParam: FilterParam = {
       ordination: Ordination.MostCommented,
       types: [Filter.Restaurants],
@@ -159,7 +164,6 @@ describe('Presentation: useSearch', () => {
       useSearch(
         makeProps({
           searchPlaces,
-          nextPageToken,
           filterModel: filterFrom(filterParam),
         }),
       ),
@@ -167,21 +171,175 @@ describe('Presentation: useSearch', () => {
 
     await result.current.searchTo('Malbec');
 
-    const list: Array<Place> = [];
-    searchPlaces.list.forEach((place) => {
-      list.push({
-        amountOfReviews: place.amountOfReviews,
-        imageUri: place.imageUri,
-        location: place.location,
-        myDistanceOfLocal: place.myDistanceOfLocal,
-        rating: place.rating,
-        title: place.title,
-        id: place.id,
-      });
+    await waitFor(() => {
+      expect(result.current.placeList).toEqual(searchPlaces.list);
     });
+  });
+
+  test('should append places when loadMore is called with nextPageToken', async () => {
+    const firstPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const secondPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.pages = [
+      { items: firstPage, nextPageToken: 'page-2' },
+      { items: secondPage },
+    ];
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('Malbec');
 
     await waitFor(() => {
-      expect(result.current.placeList).toEqual(list);
+      expect(result.current.placeList).toHaveLength(2);
+    });
+
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(4);
+      expect(searchPlaces.nextPageToken).toEqual('page-2');
+      expect(searchPlaces.callCount).toBe(2);
+    });
+  });
+
+  test('should not call search again on loadMore when there is no nextPageToken', async () => {
+    const searchPlaces = new SearchPlacesFake();
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('Malbec');
+    expect(searchPlaces.callCount).toBe(1);
+
+    await result.current.loadMore();
+
+    expect(searchPlaces.callCount).toBe(1);
+  });
+
+  test('should loadMore with the submitted query even after changing the input', async () => {
+    const firstPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const secondPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.pages = [
+      { items: firstPage, nextPageToken: 'page-2' },
+      { items: secondPage },
+    ];
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('Malbec');
+    result.current.changeSearch('edited but not submitted');
+
+    await result.current.loadMore();
+
+    expect(searchPlaces.place).toEqual('Malbec');
+    expect(searchPlaces.nextPageToken).toEqual('page-2');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(4);
+    });
+  });
+
+  test('should ignore stale loadMore after a new search starts', async () => {
+    const firstSearch = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const secondSearch = placeListFactory(3).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    let resolveLoadMore: ((value: PaginatedResult<SearchPlaceModel>) => void)
+      | null = null;
+
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
+      searchPlaces.place = place;
+      searchPlaces.filterParam = filterParam;
+      searchPlaces.location = location;
+      searchPlaces.nextPageToken = nextPageToken;
+      searchPlaces.callCount += 1;
+
+      if (nextPageToken) {
+        return new Promise((resolve) => {
+          resolveLoadMore = resolve;
+        });
+      }
+
+      if (place === 'Second') {
+        return { items: secondSearch };
+      }
+
+      return { items: firstSearch, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('First');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(2);
+    });
+
+    const loadMorePromise = result.current.loadMore();
+    await result.current.searchTo('Second');
+
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(3);
+    });
+
+    resolveLoadMore?.({
+      items: placeListFactory(2).map((item) => ({ ...item, isSaved: true })),
+      nextPageToken: 'stale-token',
+    });
+    await loadMorePromise;
+
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(3);
+      expect(result.current.loadingMore).toBe(false);
+    });
+  });
+
+  test('should keep placeList when loadMore fails', async () => {
+    const firstPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.pages = [{ items: firstPage, nextPageToken: 'page-2' }];
+    const originalSearch = searchPlaces.search.bind(searchPlaces);
+    let calls = 0;
+    searchPlaces.search = async (...args) => {
+      calls += 1;
+      if (calls > 1) {
+        throw new Error('network');
+      }
+      return originalSearch(...args);
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('Malbec');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(2);
+    });
+
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(2);
+      expect(result.current.loadingMore).toBe(false);
     });
   });
 
@@ -212,7 +370,6 @@ describe('Presentation: useSearch', () => {
   test('should call navigate function correctly when call showMoreDetails function', async () => {
     const navigateSpy = jest.fn();
     const searchPlaces = new SearchPlacesFake();
-    const nextPageToken = faker.datatype.uuid();
     const filterParam: FilterParam = {
       ordination: Ordination.MostCommented,
       types: [Filter.Restaurants],
@@ -221,7 +378,6 @@ describe('Presentation: useSearch', () => {
       useSearch(
         makeProps({
           searchPlaces,
-          nextPageToken,
           filterModel: filterFrom(filterParam),
           navigate: navigateSpy,
         }),

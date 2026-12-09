@@ -1,12 +1,13 @@
 import { SearchPlaces } from '~/domain/useCases';
 import { FilterParam, Location } from '~/domain/params';
-import { SearchPlaceModel } from '~/domain/models';
+import { PaginatedResult, SearchPlaceModel } from '~/domain/models';
 import { AnalyticsTracker } from '~/domain/analytics';
 import { HttpPostClient, HttpStatusCode } from '../http';
 import { NoAccessError, UnexpectedError } from '../errors';
 import {
   ApiNearbyPlace,
   mapApiNearbyPlaceToSearchPlaceModel,
+  mapNearbyPlacesResponse,
 } from '../helpers';
 
 export default class RemoteSearchPlaces implements SearchPlaces {
@@ -21,7 +22,7 @@ export default class RemoteSearchPlaces implements SearchPlaces {
     { types, ordination }: FilterParam,
     location: Location,
     nextPageToken?: string,
-  ): Promise<SearchPlaceModel[]> {
+  ): Promise<PaginatedResult<SearchPlaceModel>> {
     const urlWithParams = this.makeUrl(place, location, nextPageToken);
     const response = await this.httpPostClient.post({
       url: urlWithParams,
@@ -29,12 +30,13 @@ export default class RemoteSearchPlaces implements SearchPlaces {
     });
 
     switch (response.statusCode) {
-      case HttpStatusCode.ok:
-        const searchResults = this.mapPlaces(response.body);
-        this.trackSearchEvent(place, types, ordination, searchResults);
-        return searchResults;
+      case HttpStatusCode.ok: {
+        const result = this.mapPaginatedPlaces(response.body);
+        this.trackSearchEvent(place, types, ordination, result.items);
+        return result;
+      }
       case HttpStatusCode.noContent:
-        return [];
+        return { items: [] };
       case HttpStatusCode.forbidden:
         throw new NoAccessError();
       default:
@@ -42,21 +44,15 @@ export default class RemoteSearchPlaces implements SearchPlaces {
     }
   }
 
-  private mapPlaces(body: unknown): SearchPlaceModel[] {
-    if (Array.isArray(body)) {
-      return body.map((apiPlace: ApiNearbyPlace) =>
-        mapApiNearbyPlaceToSearchPlaceModel(apiPlace),
-      );
-    }
+  private mapPaginatedPlaces(body: unknown): PaginatedResult<SearchPlaceModel> {
+    const { places, nextPageToken } = mapNearbyPlacesResponse(body);
 
-    const places = (body as { places?: unknown[] } | null)?.places;
-    if (!Array.isArray(places)) {
-      return [];
-    }
-
-    return places.map((apiPlace: ApiNearbyPlace) =>
-      mapApiNearbyPlaceToSearchPlaceModel(apiPlace),
-    );
+    return {
+      items: places.map((apiPlace) =>
+        mapApiNearbyPlaceToSearchPlaceModel(apiPlace as ApiNearbyPlace),
+      ),
+      nextPageToken,
+    };
   }
 
   private trackSearchEvent(

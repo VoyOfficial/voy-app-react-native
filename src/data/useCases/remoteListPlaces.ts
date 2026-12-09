@@ -1,9 +1,13 @@
-import { PlaceModel } from '~/domain/models';
+import { PaginatedResult, PlaceModel } from '~/domain/models';
 import { Location } from '~/domain/params';
 import { ListPlaces } from '~/domain/useCases';
 import { AnalyticsTracker } from '~/domain/analytics';
 import { NoPermissionError, UnexpectedError } from '../errors';
-import { ApiNearbyPlace, mapApiNearbyPlaceToPlaceModel } from '../helpers';
+import {
+  ApiNearbyPlace,
+  mapApiNearbyPlaceToPlaceModel,
+  mapNearbyPlacesResponse,
+} from '../helpers';
 import { HttpGetClient, HttpStatusCode } from '../http';
 
 export default class RemoteListPlaces implements ListPlaces {
@@ -16,37 +20,40 @@ export default class RemoteListPlaces implements ListPlaces {
   list = async (
     location: Location,
     nextPageToken?: string,
-  ): Promise<PlaceModel[]> => {
-    let url =
-      this.url + '?longitude=' + location.long + '&latitude=' + location.lat;
-    if (nextPageToken) url += '&nextPageToken=' + nextPageToken;
+  ): Promise<PaginatedResult<PlaceModel>> => {
+    const params = new URLSearchParams({
+      longitude: location.long,
+      latitude: location.lat,
+    });
+    if (nextPageToken) {
+      params.set('nextPageToken', nextPageToken);
+    }
 
     const httpResponse = await this.httpGetClient.get({
-      url: url,
+      url: `${this.url}?${params.toString()}`,
     });
 
     switch (httpResponse.statusCode) {
-      case HttpStatusCode.ok:
-        const responseBody = httpResponse.body || { places: [] };
-        const placesArray = Array.isArray(responseBody)
-          ? responseBody
-          : responseBody.places || [];
+      case HttpStatusCode.ok: {
+        const { places: placesArray, nextPageToken: responseToken } =
+          mapNearbyPlacesResponse(httpResponse.body);
 
-        const places: Array<PlaceModel> = placesArray.map(
-          (apiPlace: ApiNearbyPlace) => mapApiNearbyPlaceToPlaceModel(apiPlace),
+        const items: Array<PlaceModel> = placesArray.map((apiPlace) =>
+          mapApiNearbyPlaceToPlaceModel(apiPlace as ApiNearbyPlace),
         );
 
-        if (places.length > 0) {
+        if (items.length > 0 && !nextPageToken) {
           await this.trackEvent('list_places', {
             long: location.long,
             lat: location.lat,
-            places_title: places?.map((place: PlaceModel) => place.title) || '',
-            place_count: places.length,
+            places_title: items.map((place: PlaceModel) => place.title) || '',
+            place_count: items.length,
           });
         }
-        return places;
+        return { items, nextPageToken: responseToken };
+      }
       case HttpStatusCode.noContent:
-        return [];
+        return { items: [] };
       case HttpStatusCode.forbidden:
         throw new NoPermissionError();
       default:

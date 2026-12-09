@@ -1,12 +1,12 @@
 import { faker } from '@faker-js/faker';
-import { RecommendationModel } from '~/domain/models';
+import { PaginatedResult, RecommendationModel } from '~/domain/models';
 import { ListRecommendations } from '~/domain/useCases';
 import getPlacesByOrigin, {
   RecommendationsMapper,
-} from '../../../../../src/main/factories/presentation/helpers/getPlacesByOrigin';
-import placeListFactory from '../../../../presentation/helpers/placeListFactory';
-import { ListPlacesSpy } from '../../../../presentation/helpers/listPlacesSpy';
-import { Origin } from '../../../../../src/presentation/placeList/usePlaceList';
+} from '../../../../src/presentation/placeList/helpers/getPlacesByOrigin';
+import placeListFactory from '../../helpers/placeListFactory';
+import { ListPlacesSpy } from '../../helpers/listPlacesSpy';
+import { Origin } from '../../../../src/presentation/placeList/usePlaceList';
 
 export const recommendationModelFake = (): RecommendationModel => {
   return {
@@ -22,13 +22,22 @@ export const recommendationModelFake = (): RecommendationModel => {
 };
 
 class ListRecommendationsFake implements ListRecommendations {
+  public nextPageToken?: string;
   constructor(
     readonly recommendations: Array<RecommendationModel> = [
       recommendationModelFake(),
     ],
+    readonly pageToken?: string,
   ) {}
-  async list(): Promise<RecommendationModel[]> {
-    return this.recommendations;
+  async list(
+    _location?: { lat: string; long: string },
+    nextPageToken?: string,
+  ): Promise<PaginatedResult<RecommendationModel>> {
+    this.nextPageToken = nextPageToken;
+    return {
+      items: this.recommendations,
+      nextPageToken: this.pageToken,
+    };
   }
 }
 
@@ -41,8 +50,8 @@ describe('getListByOrigin', () => {
       new ListPlacesSpy(),
       { lat: '', long: '' },
     );
-    expect(places).toEqual(
-      recommendations.map((recommendation) => {
+    expect(places).toEqual({
+      items: recommendations.map((recommendation) => {
         return {
           id: recommendation.id,
           imageUri: recommendation.imageUrl,
@@ -50,10 +59,10 @@ describe('getListByOrigin', () => {
           myDistanceOfLocal: recommendation.myDistanceOfLocal,
           rating: recommendation.rating,
           title: recommendation.title,
-          amountOfReviews: '',
+          amountOfReviews: '0',
         };
       }),
-    );
+    });
   });
 
   test('should get the list through of ListPlaces when origin to equal Places', async () => {
@@ -65,7 +74,7 @@ describe('getListByOrigin', () => {
       new ListPlacesSpy(places),
       { lat: '', long: '' },
     );
-    expect(placesByOrigin).toEqual(places);
+    expect(placesByOrigin).toEqual({ items: places });
   });
 
   test('should get the list empty if origin is undefined', async () => {
@@ -78,7 +87,30 @@ describe('getListByOrigin', () => {
       { lat: '', long: '' },
     );
 
-    expect(placesByOrigin).toEqual([]);
+    expect(placesByOrigin).toEqual({ items: [] });
+  });
+
+  test('should forward nextPageToken to ListPlaces', async () => {
+    const places = placeListFactory(2);
+    const listPlaces = new ListPlacesSpy(places);
+    listPlaces.paginatedResult = {
+      items: places,
+      nextPageToken: 'places-3',
+    };
+
+    const result = await getPlacesByOrigin(
+      Origin.Places,
+      new ListRecommendationsFake(),
+      listPlaces,
+      { lat: '1', long: '2' },
+      'places-2',
+    );
+
+    expect(listPlaces.nextPageToken).toEqual('places-2');
+    expect(result).toEqual({
+      items: places,
+      nextPageToken: 'places-3',
+    });
   });
 
   describe('RecommendationMapper', () => {
@@ -93,7 +125,7 @@ describe('getListByOrigin', () => {
             myDistanceOfLocal: recommendation.myDistanceOfLocal,
             rating: recommendation.rating,
             title: recommendation.title,
-            amountOfReviews: '',
+            amountOfReviews: '0',
           };
         }),
       );

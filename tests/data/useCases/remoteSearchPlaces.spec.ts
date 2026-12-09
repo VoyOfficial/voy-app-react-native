@@ -64,7 +64,7 @@ describe('Data: RemoteSearchPlaces', () => {
 
     const response = await sut.search('', filterParam, location);
 
-    expect(response).toEqual([]);
+    expect(response).toEqual({ items: [] });
   });
 
   test('should search with httpPostClient returning noAccess error', async () => {
@@ -83,8 +83,8 @@ describe('Data: RemoteSearchPlaces', () => {
 
     const response = await sut.search('', filterParam, location);
 
-    expect(response).toEqual(
-      body.places.map((apiPlace) => ({
+    expect(response).toEqual({
+      items: body.places.map((apiPlace) => ({
         id: String(apiPlace.googlePlaceId),
         rating: String(apiPlace.rating || 0),
         isSaved: Boolean(apiPlace.isSaved),
@@ -96,7 +96,21 @@ describe('Data: RemoteSearchPlaces', () => {
         title: apiPlace.name || '',
         myDistanceOfLocal: apiPlace.distanceFromUserLocation || '0',
       })),
-    );
+    });
+  });
+
+  test('should return nextPageToken when body includes it', async () => {
+    const body = {
+      ...searchPlacesModelFactory(1),
+      nextPageToken: 'search-next',
+    };
+    const { sut, httpClient } = makeSut();
+    httpClient.completeWithSuccess(HttpStatusCode.ok, body);
+
+    const response = await sut.search('', filterParam, location);
+
+    expect(response.items.length).toBe(1);
+    expect(response.nextPageToken).toBe('search-next');
   });
 
   test('should search with httpPostClient returning unexpected error', async () => {

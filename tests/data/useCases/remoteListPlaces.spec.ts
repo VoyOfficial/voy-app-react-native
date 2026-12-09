@@ -15,7 +15,12 @@ describe('Data: RemoteListPlaces', () => {
     await sut.list(location);
 
     expect(httpClient.url).toBe(
-      url + '?longitude=' + location.long + '&latitude=' + location.lat,
+      url +
+        '?' +
+        new URLSearchParams({
+          longitude: location.long,
+          latitude: location.lat,
+        }).toString(),
     );
   });
 
@@ -29,13 +34,33 @@ describe('Data: RemoteListPlaces', () => {
 
     expect(httpClient.url).toBe(
       url +
-        '?longitude=' +
-        location.long +
-        '&latitude=' +
-        location.lat +
-        '&nextPageToken=' +
-        nextPageToken,
+        '?' +
+        new URLSearchParams({
+          longitude: location.long,
+          latitude: location.lat,
+          nextPageToken,
+        }).toString(),
     );
+  });
+
+  test('should encode nextPageToken in the url', async () => {
+    const url = makeUrl();
+    const nextPageToken = 'abc+/=';
+    const location = { long: '-1', lat: '-2' };
+    const { httpClient, sut } = makeSut(url);
+
+    await sut.list(location, nextPageToken);
+
+    expect(httpClient.url).toBe(
+      url +
+        '?' +
+        new URLSearchParams({
+          longitude: location.long,
+          latitude: location.lat,
+          nextPageToken,
+        }).toString(),
+    );
+    expect(httpClient.url).toContain(encodeURIComponent(nextPageToken));
   });
 
   test('should throw NoPermissionError if HttpClient return 403', async () => {
@@ -70,8 +95,8 @@ describe('Data: RemoteListPlaces', () => {
 
     const placeList = await sut.list({ long: '', lat: '' });
 
-    expect(placeList.length).toBe(apiPlaces.length);
-    placeList.forEach((place, index) => {
+    expect(placeList.items.length).toBe(apiPlaces.length);
+    placeList.items.forEach((place, index) => {
       expect(place.title).toBe(apiPlaces[index].name);
       expect(place.location).toBe(apiPlaces[index].address);
       expect(place.rating).toBe(String(apiPlaces[index].rating));
@@ -97,7 +122,7 @@ describe('Data: RemoteListPlaces', () => {
 
     const placeList = await sut.list({ long: '', lat: '' });
 
-    expect(placeList).toEqual([]);
+    expect(placeList).toEqual({ items: [] });
   });
 
   test('Should return an empty list if HttpClient returns 204', async () => {
@@ -108,7 +133,22 @@ describe('Data: RemoteListPlaces', () => {
 
     const placeList = await sut.list({ long: '', lat: '' });
 
-    expect(placeList).toEqual([]);
+    expect(placeList).toEqual({ items: [] });
+  });
+
+  test('Should return nextPageToken when HttpClient body includes it', async () => {
+    const { sut, httpClient } = makeSut();
+    const apiPlaces = mockApiListPlaces(2);
+    const nextPageToken = makeNextPageToken();
+    httpClient.response = {
+      statusCode: HttpStatusCode.ok,
+      body: { places: apiPlaces, nextPageToken },
+    };
+
+    const placeList = await sut.list({ long: '', lat: '' });
+
+    expect(placeList.items.length).toBe(2);
+    expect(placeList.nextPageToken).toBe(nextPageToken);
   });
 
   describe('Analytics', () => {
@@ -134,8 +174,7 @@ describe('Data: RemoteListPlaces', () => {
       };
 
       const location = { long: '-1213242432', lat: '-2324546432' };
-      const nextPageToken = makeNextPageToken();
-      await sut.list(location, nextPageToken);
+      await sut.list(location);
 
       expect(analytics.event).toBe('list_places');
       expect(analytics.params).toEqual({
@@ -144,6 +183,21 @@ describe('Data: RemoteListPlaces', () => {
         places_title: apiPlaces.map((place) => place.name),
         place_count: apiPlaces.length,
       });
+    });
+
+    test('should not track the list places event on paginated requests', async () => {
+      const { sut, httpClient, analytics } = makeSut();
+      const apiPlaces = mockApiListPlaces(2);
+      httpClient.response = {
+        statusCode: HttpStatusCode.ok,
+        body: { places: apiPlaces },
+      };
+
+      const location = { long: '-1213242432', lat: '-2324546432' };
+      await sut.list(location, makeNextPageToken());
+
+      expect(analytics.event).toBe('');
+      expect(analytics.params).toEqual({});
     });
 
     test.each(emptyParameters)(

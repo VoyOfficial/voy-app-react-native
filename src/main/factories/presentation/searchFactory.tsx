@@ -20,7 +20,6 @@ const SearchFactory = ({}: Props) => {
   const actions = new Actions(navigator);
   const viewModel = useSearch({
     filterModel: stores.filter,
-    nextPageToken: '',
     searchPlaces: new RemoteSearchPlaces(
       apiEndpoints.search(),
       new AxiosAdapter(),

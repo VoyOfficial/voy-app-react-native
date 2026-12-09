@@ -28,10 +28,10 @@ describe('Integration: RemoteListRecommendations - Success Scenario', () => {
     const result = await sut.list(location);
 
     expect(result).toBeDefined();
-    expect(Array.isArray(result)).toBe(true);
-    expect(result.length).toBeGreaterThan(0);
+    expect(Array.isArray(result.items)).toBe(true);
+    expect(result.items.length).toBeGreaterThan(0);
 
-    result.forEach((recommendation) => {
+    result.items.forEach((recommendation) => {
       expect(recommendation).toBeDefined();
       expect(recommendation).toHaveProperty('id');
       expect(recommendation).toHaveProperty('imageUrl');
@@ -46,9 +46,9 @@ describe('Integration: RemoteListRecommendations - Success Scenario', () => {
     const result = await sut.list(location);
 
     expect(result).toBeDefined();
-    expect(result.length).toBeGreaterThan(0);
+    expect(result.items.length).toBeGreaterThan(0);
 
-    const firstRecommendation = result[0];
+    const firstRecommendation = result.items[0];
     expect(typeof firstRecommendation.id).toBe('string');
     expect(typeof firstRecommendation.imageUrl).toBe('string');
     expect(typeof firstRecommendation.title).toBe('string');
@@ -64,12 +64,14 @@ describe('Integration: RemoteListRecommendations - Success Scenario', () => {
     const result = await sut.list(location);
 
     expect(result).toBeDefined();
-    expect(result.length).toBeGreaterThan(0);
+    expect(result.items.length).toBeGreaterThan(0);
 
-    const recommendationTitles = result.map((rec) => rec.title);
+    const recommendationTitles = result.items.map((rec) => rec.title);
     expect(recommendationTitles).toContain('Fonte do Amor Eterno');
 
-    const fonte = result.find((rec) => rec.title === 'Fonte do Amor Eterno');
+    const fonte = result.items.find(
+      (rec) => rec.title === 'Fonte do Amor Eterno',
+    );
     expect(fonte).toBeDefined();
     expect(fonte?.location).toContain('Gramado');
   });
