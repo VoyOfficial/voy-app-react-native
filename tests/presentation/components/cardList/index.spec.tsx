@@ -11,6 +11,10 @@ import { makeTitle } from '../../../presentation/helpers/testFactories';
 import { renderWithTheme } from '../../helpers/renderWithTheme';
 
 describe('Components: CardList', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   test('should show title of CardList with success', () => {
     const title = makeTitle();
     const {

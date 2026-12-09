@@ -1,4 +1,4 @@
-import { FlatList } from 'react-native';
+import { Animated, FlatList } from 'react-native';
 import styled from 'styled-components/native';
 import { ThemeProps } from '../../theme/theme';
 import { formatTextCss } from '../../theme/tokens';
@@ -44,11 +44,23 @@ export const List = styled.FlatList.attrs({
 })`` as unknown as typeof FlatList;
 
 /** Square placeholder matching ListCard height while the next page loads. */
-export const LoadingMoreSkeleton = styled.View`
+export const SkeletonFrame = styled(Animated.View)`
   width: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
   height: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
   margin-top: ${({ theme }: ThemeProps) => theme.tokens.listGap}px;
   border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
   background-color: ${({ theme }: ThemeProps) =>
     theme.colors.appColors.surfaceSecondary};
+  overflow: hidden;
+`;
+
+/** Sliding highlight band for the load-more shimmer. */
+export const SkeletonShine = styled(Animated.View)`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.themeColors.primary.contrast};
+  opacity: 0.22;
 `;

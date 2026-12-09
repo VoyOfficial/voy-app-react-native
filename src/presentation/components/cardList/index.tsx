@@ -5,11 +5,11 @@ import {
   NativeSyntheticEvent,
 } from 'react-native';
 import ListCard from '../listCard';
+import LoadingMoreSkeleton from './loadingMoreSkeleton';
 import {
   Container,
   HeaderWrapper,
   List,
-  LoadingMoreSkeleton,
   SeeAll,
   SeeAllButton,
   Title,
@@ -185,11 +185,7 @@ const CardList = ({
         onEndReachedThreshold={0.3}
         ListFooterComponent={
           loadingMore ? (
-            <LoadingMoreSkeleton
-              testID="list_loading_more_id"
-              accessibilityRole="progressbar"
-              accessibilityLabel="Carregando mais lugares"
-            />
+            <LoadingMoreSkeleton testID="list_loading_more_id" />
           ) : null
         }
       />
