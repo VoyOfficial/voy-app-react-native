@@ -33,10 +33,12 @@ appId: com.voy
 - assertVisible:
     id: "list_card_0_id"
 - takeScreenshot: search-load-more-page-1
-# Optional: fill-viewport may already have loaded page 2 before the button appears.
+- extendedWaitUntil:
+    visible:
+      id: "load_more_button_id"
+    timeout: 30000
 - tapOn:
     id: "load_more_button_id"
-    optional: true
 - extendedWaitUntil:
     visible:
       id: "title_2_id"

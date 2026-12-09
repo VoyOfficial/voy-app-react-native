@@ -1,5 +1,5 @@
-import React, { useCallback, useRef } from 'react';
-import { ActivityIndicator, LayoutChangeEvent } from 'react-native';
+import React from 'react';
+import { ActivityIndicator } from 'react-native';
 import { useTheme } from 'styled-components/native';
 import ListCard from '../listCard';
 import {
@@ -48,29 +48,6 @@ const CardList = ({
 }: Props) => {
   const theme = useTheme();
   const hasHeader = Boolean(title) || showSeeAllButton;
-  const listHeightRef = useRef(0);
-
-  // Maestro (and short first pages) often never drive FlatList.onEndReached.
-  // When content still fits the viewport, request the next page explicitly.
-  const fillViewportIfNeeded = useCallback(
-    (contentHeight: number) => {
-      if (!onEndReached) {
-        return;
-      }
-      const viewport = listHeightRef.current;
-      if (viewport <= 0 || contentHeight <= 0) {
-        return;
-      }
-      if (contentHeight <= viewport + 24) {
-        onEndReached();
-      }
-    },
-    [onEndReached],
-  );
-
-  const onListLayout = (event: LayoutChangeEvent) => {
-    listHeightRef.current = event.nativeEvent.layout.height;
-  };
 
   return (
     <Container testID="card_list_container_id">
@@ -94,8 +71,6 @@ const CardList = ({
         renderItem={({ item, index }) =>
           factoryListCard(index, item, favorite, showMoreDetails)
         }
-        onLayout={onListLayout}
-        onContentSizeChange={(_width, height) => fillViewportIfNeeded(height)}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.4}
         ListFooterComponent={

@@ -29,9 +29,12 @@ appId: com.voy
       text: "E2E Spot Recomendado"
     timeout: 60000
 - takeScreenshot: recommendations-load-more-page-1
+- extendedWaitUntil:
+    visible:
+      id: "load_more_button_id"
+    timeout: 30000
 - tapOn:
     id: "load_more_button_id"
-    optional: true
 - extendedWaitUntil:
     visible:
       id: "title_2_id"

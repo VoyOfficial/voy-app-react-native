@@ -43,7 +43,7 @@ Do not add text/xpath selectors. If a screen lacks a `testID`, add the minimum o
 
 Base URL the app must use: `{API_URL}` where `API_URL` ends with `/api/registration`.
 
-Catalog size is 20 (`LIST_SIZE`); list/search return a short first page (`PAGE_SIZE=2`) with `nextPageToken=e2e-page-2`. Passing that token returns the remaining items without a further token. The short page lets CardList fill-viewport `loadMore` run under Maestro (accessibility scrolls do not reliably fire `FlatList.onEndReached`).
+Catalog size is 20 (`LIST_SIZE`); list/search return a short first page (`PAGE_SIZE=2`) with `nextPageToken=e2e-page-2`. Passing that token returns the remaining items without a further token. Flows tap `load_more_button_id` because Maestro accessibility scrolls do not reliably fire `FlatList.onEndReached`.
 
 | Method | Path | Response |
 |--------|------|----------|
