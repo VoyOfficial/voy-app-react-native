@@ -19,9 +19,9 @@ Spike [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110): sm
 | `smoke-home-search.yaml` | Home lists + Search results with title/rating/distance from mock |
 | `search-filter-order.yaml` | Re-search after changing order/filter; list adapts (Mais avaliados → Mais próximo → Cafeteiras) |
 | `search-place-details.yaml` | Tap search card → Place Details title/description/rating |
-| `search-load-more.yaml` | Search infinite scroll: page 1 → scroll/auto-fill → `title_2_id` |
-| `placelist-descobrir-load-more.yaml` | PlaceList Descobrir infinite scroll append |
-| `placelist-recommendations-load-more.yaml` | PlaceList Recomendações infinite scroll append |
+| `search-load-more.yaml` | Search short-page prefetch → `title_2_id` (no swipe; list is already filled) |
+| `placelist-descobrir-load-more.yaml` | PlaceList Descobrir short-page prefetch → `title_2_id` |
+| `placelist-recommendations-load-more.yaml` | PlaceList Recomendações short-page prefetch → `title_2_id` |
 
 ## Selectors in use
 

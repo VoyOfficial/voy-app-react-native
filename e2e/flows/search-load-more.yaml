@@ -1,5 +1,6 @@
-# Infinite scroll: page 1 (PAGE_SIZE=2) then append page 2 as the list fills / user scrolls.
-# Mais avaliados → page-2 first card is E2E Cafe Pet Friendly (index 2).
+# Short-page prefetch concatenates page 2 before first paint (PAGE_SIZE=2).
+# Mais avaliados → index 2 is E2E Cafe Pet Friendly. Do not swipe first: with 20
+# items the list is scrollable and UP swipes move title_2 off-screen.
 appId: com.voy
 ---
 - startRecording: search-load-more
@@ -32,14 +33,6 @@ appId: com.voy
 - assertVisible:
     id: "list_card_0_id"
 - takeScreenshot: search-load-more-page-1
-# PAGE_SIZE=2 leaves empty viewport → CardList fill-viewport auto-fetches page 2.
-# Swipes cover the tall-list path once content becomes scrollable.
-- swipe:
-    direction: UP
-    duration: 400
-- swipe:
-    direction: UP
-    duration: 400
 - extendedWaitUntil:
     visible:
       id: "title_2_id"

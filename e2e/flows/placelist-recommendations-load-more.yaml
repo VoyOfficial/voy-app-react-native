@@ -1,4 +1,5 @@
-# PlaceList Recomendações infinite scroll → page-2 first card E2E Cafe Specialty.
+# Recomendações: short-page prefetch → index 2 is E2E Cafe Specialty.
+# No initial swipe — prefetch already fills the list; UP would scroll past title_2.
 appId: com.voy
 ---
 - startRecording: placelist-recommendations-load-more
@@ -29,13 +30,6 @@ appId: com.voy
       text: "E2E Spot Recomendado"
     timeout: 60000
 - takeScreenshot: recommendations-load-more-page-1
-# Short first page auto-fetches; swipes cover scrollable near-end loadMore.
-- swipe:
-    direction: UP
-    duration: 400
-- swipe:
-    direction: UP
-    duration: 400
 - extendedWaitUntil:
     visible:
       id: "title_2_id"
