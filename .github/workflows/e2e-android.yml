@@ -82,7 +82,13 @@ jobs:
             -PreactNativeArchitectures=x86_64 \
             --no-daemon \
             --no-build-cache
-
+          BUNDLE="$(find . -name 'index.android.bundle' | head -n 1)"
+          echo "JS bundle path: ${BUNDLE:-missing}"
+          if [ -z "$BUNDLE" ] || ! grep -q 'voy-paging' "$BUNDLE"; then
+            echo "Embedded JS bundle is missing voy-paging marker" >&2
+            exit 1
+          fi
+          echo "voy-paging marker present in embedded bundle"
       - name: Start E2E mock
         run: |
           node e2e/mock/server.js > e2e-mock.log 2>&1 &

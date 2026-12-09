@@ -49,7 +49,6 @@ const usePlaceList = ({
   const nextPageTokenRef = useRef<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const locationRef = useRef<UserLocation>({ lat: '', long: '' });
-  const shortPagePrefetchLengthRef = useRef<number | null>(null);
 
   useEffect(() => {
     getPlaces();
@@ -72,6 +71,51 @@ const usePlaceList = ({
       nextPageTokenRef.current = token;
       setHasNextPage(Boolean(token));
       setPlaces(response.items);
+      // eslint-disable-next-line no-console
+      console.log(
+        `[voy-paging] placeList(${origin}) page1 items=${
+          response.items.length
+        } token=${token || '-'} rawToken=${response.nextPageToken || '-'}`,
+      );
+
+      if (
+        token &&
+        response.items.length > 0 &&
+        response.items.length <= SHORT_PAGE_ITEM_THRESHOLD &&
+        !loadingMoreRef.current
+      ) {
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+        try {
+          const more = await getPlacesByOrigin(
+            origin,
+            listRecommendations,
+            listPlaces,
+            userLocation,
+            token,
+          );
+          const nextToken = nextTokenAfterPage(
+            more.items,
+            more.nextPageToken,
+          );
+          nextPageTokenRef.current = nextToken;
+          setHasNextPage(Boolean(nextToken));
+          if (more.items.length > 0) {
+            setPlaces((prev) => [...prev, ...more.items]);
+          }
+          // eslint-disable-next-line no-console
+          console.log(
+            `[voy-paging] placeList(${origin}) prefetch items=${
+              more.items.length
+            } token=${nextToken || '-'}`,
+          );
+        } catch {
+          // Keep page 1; scroll/loadMore can retry.
+        } finally {
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+        }
+      }
     } catch {
       nextPageTokenRef.current = undefined;
       setHasNextPage(false);
@@ -121,28 +165,6 @@ const usePlaceList = ({
       setLoadingMore(false);
     }
   };
-
-  // FlatList onEndReached / Maestro swipe will not run when page 1 fits the
-  // viewport. Prefetch once from the token ref so short pages still append.
-  useEffect(() => {
-    if (
-      places.length === 0 ||
-      places.length > SHORT_PAGE_ITEM_THRESHOLD ||
-      !nextPageTokenRef.current ||
-      loadingMoreRef.current ||
-      shortPagePrefetchLengthRef.current === places.length
-    ) {
-      return;
-    }
-    shortPagePrefetchLengthRef.current = places.length;
-    void loadMore();
-  }, [places.length]);
-
-  useEffect(() => {
-    if (places.length === 0) {
-      shortPagePrefetchLengthRef.current = null;
-    }
-  }, [places.length]);
 
   const showMoreDetails = (place: Place) => {
     navigate(Routes.PLACE_DETAILS, { place });

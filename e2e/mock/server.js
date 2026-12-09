@@ -20,13 +20,28 @@ const getPort = () => Number(process.env.E2E_MOCK_PORT || DEFAULT_PORT);
 
 const send = (res, statusCode, body) => {
   const isEmpty = body === undefined || body === null || body === '';
-  const payload = isEmpty ? '' : JSON.stringify(body);
+  // Put nextPageToken first so truncation bugs are obvious in logs/clients.
+  const ordered =
+    !isEmpty &&
+    typeof body === 'object' &&
+    !Array.isArray(body) &&
+    body.nextPageToken
+      ? { nextPageToken: body.nextPageToken, places: body.places }
+      : body;
+  const payload = isEmpty ? '' : JSON.stringify(ordered);
+  // eslint-disable-next-line no-console
+  console.log(
+    `[e2e-mock] send ${statusCode} bytes=${Buffer.byteLength(payload)} token=${
+      ordered && ordered.nextPageToken ? ordered.nextPageToken : '-'
+    } places=${
+      ordered && Array.isArray(ordered.places) ? ordered.places.length : '-'
+    }`,
+  );
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': '*',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-    'Content-Length': Buffer.byteLength(payload),
   });
   res.end(payload);
 };

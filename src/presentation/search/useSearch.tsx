@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { LocationService } from '~/domain/protocols';
 import { SearchPlaces } from '~/domain/useCases';
 import { FilterParam } from '~/domain/params';
@@ -48,7 +48,6 @@ const useSearch = ({
   const submittedSearchRef = useRef<SubmittedSearch | null>(null);
   const searchGenerationRef = useRef(0);
   const locationRef = useRef<UserLocation>({ lat: '', long: '' });
-  const shortPagePrefetchLengthRef = useRef<number | null>(null);
 
   const filter = () => {
     setShowFilterOptions(!showFilterOptions);
@@ -86,6 +85,54 @@ const useSearch = ({
       nextPageTokenRef.current = token;
       setHasNextPage(Boolean(token));
       setPlaceList(result.items);
+      // eslint-disable-next-line no-console
+      console.log(
+        `[voy-paging] search page1 items=${result.items.length} token=${
+          token || '-'
+        } rawToken=${result.nextPageToken || '-'}`,
+      );
+
+      // Prefetch inline (same turn as page 1) so short pages do not depend on
+      // FlatList layout or a later effect. Maestro cannot scroll non-scrollable lists.
+      if (
+        token &&
+        result.items.length > 0 &&
+        result.items.length <= SHORT_PAGE_ITEM_THRESHOLD &&
+        !loadingMoreRef.current
+      ) {
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+        try {
+          const more = await searchPlaces.search(
+            value,
+            filterParam,
+            location,
+            token,
+          );
+          if (generation !== searchGenerationRef.current) {
+            return;
+          }
+          const nextToken = nextTokenAfterPage(more.items, more.nextPageToken);
+          nextPageTokenRef.current = nextToken;
+          setHasNextPage(Boolean(nextToken));
+          if (more.items.length > 0) {
+            setPlaceList((prev) => [...prev, ...more.items]);
+          }
+          // eslint-disable-next-line no-console
+          console.log(
+            `[voy-paging] search prefetch items=${more.items.length} token=${
+              nextToken || '-'
+            }`,
+          );
+        } catch {
+          // Keep page 1; scroll/loadMore can retry.
+        } finally {
+          if (generation === searchGenerationRef.current) {
+            loadingMoreRef.current = false;
+            setLoadingMore(false);
+          }
+        }
+      }
     } catch {
       if (generation !== searchGenerationRef.current) {
         return;
@@ -135,28 +182,6 @@ const useSearch = ({
       }
     }
   };
-
-  // FlatList onEndReached / Maestro swipe will not run when page 1 fits the
-  // viewport. Prefetch once from the token ref so short pages still append.
-  useEffect(() => {
-    if (
-      placeList.length === 0 ||
-      placeList.length > SHORT_PAGE_ITEM_THRESHOLD ||
-      !nextPageTokenRef.current ||
-      loadingMoreRef.current ||
-      shortPagePrefetchLengthRef.current === placeList.length
-    ) {
-      return;
-    }
-    shortPagePrefetchLengthRef.current = placeList.length;
-    void loadMore();
-  }, [placeList.length]);
-
-  useEffect(() => {
-    if (placeList.length === 0) {
-      shortPagePrefetchLengthRef.current = null;
-    }
-  }, [placeList.length]);
 
   const showMoreDetails = (place: Place) => {
     navigate(Routes.PLACE_DETAILS, { place });
