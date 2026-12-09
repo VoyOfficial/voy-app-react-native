@@ -18,6 +18,8 @@ env:
   MAESTRO_VERSION: '2.12.1'
   MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
   E2E_MOCK_PORT: '8080'
+  # Keep page-2 slow enough for Maestro to assert/screenshot the load-more skeleton.
+  E2E_MOCK_PAGE2_DELAY_MS: '1500'
   ENTRY_FILE: index.native.js
   BUNDLE_IN_DEBUG: 'true'
 
