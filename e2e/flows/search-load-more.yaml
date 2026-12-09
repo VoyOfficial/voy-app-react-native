@@ -1,5 +1,7 @@
 # Proves Search infinite scroll: first page from mock, then append page 2 via onEndReached.
 # Mock PAGE_SIZE=10; default Mais avaliados → page-2 first card is E2E Cafe Literario (index 10).
+# Maestro scrollUntilVisible alone often stops on title_9 without firing FlatList onEndReached —
+# explicit UP swipes past the end are required to trigger loadMore.
 appId: com.voy
 ---
 - startRecording: search-load-more
@@ -38,13 +40,21 @@ appId: com.voy
     direction: DOWN
     timeout: 60000
     speed: 40
-- scrollUntilVisible:
-    element:
+    visibilityPercentage: 50
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- extendedWaitUntil:
+    visible:
       id: "title_10_id"
       text: "E2E Cafe Literario"
-    direction: DOWN
-    timeout: 90000
-    speed: 40
+    timeout: 60000
 - assertVisible:
     id: "list_card_10_id"
 - takeScreenshot: search-load-more-page-2

@@ -1,4 +1,5 @@
 # PlaceList Descobrir: Ver todos → scroll past page 1 → append page 2 (E2E Academia Pulse).
+# Explicit UP swipes after title_9 force FlatList onEndReached (Maestro scroll alone is not enough).
 appId: com.voy
 ---
 - startRecording: placelist-descobrir-load-more
@@ -35,13 +36,21 @@ appId: com.voy
     direction: DOWN
     timeout: 60000
     speed: 40
-- scrollUntilVisible:
-    element:
+    visibilityPercentage: 50
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- extendedWaitUntil:
+    visible:
       id: "title_10_id"
       text: "E2E Academia Pulse"
-    direction: DOWN
-    timeout: 90000
-    speed: 40
+    timeout: 60000
 - assertVisible:
     id: "list_card_10_id"
 - takeScreenshot: descobrir-load-more-page-2

@@ -21,6 +21,8 @@ type SubmittedSearch = {
   filterParam: FilterParam;
 };
 
+type UserLocation = { lat: string; long: string };
+
 const nextTokenAfterPage = (
   items: unknown[],
   nextPageToken?: string,
@@ -41,6 +43,7 @@ const useSearch = ({
   const loadingMoreRef = useRef(false);
   const submittedSearchRef = useRef<SubmittedSearch | null>(null);
   const searchGenerationRef = useRef(0);
+  const locationRef = useRef<UserLocation>({ lat: '', long: '' });
 
   const filter = () => {
     setShowFilterOptions(!showFilterOptions);
@@ -59,10 +62,12 @@ const useSearch = ({
 
     try {
       const coordinates = await locationService.getCurrentPosition();
-      const result = await searchPlaces.search(value, filterParam, {
+      const location = {
         lat: coordinates.latitude.toString(),
         long: coordinates.longitude.toString(),
-      });
+      };
+      locationRef.current = location;
+      const result = await searchPlaces.search(value, filterParam, location);
 
       if (generation !== searchGenerationRef.current) {
         return;
@@ -94,14 +99,10 @@ const useSearch = ({
     setLoadingMore(true);
 
     try {
-      const coordinates = await locationService.getCurrentPosition();
       const result = await searchPlaces.search(
         submitted.place,
         submitted.filterParam,
-        {
-          lat: coordinates.latitude.toString(),
-          long: coordinates.longitude.toString(),
-        },
+        locationRef.current,
         token,
       );
 

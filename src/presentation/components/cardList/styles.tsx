@@ -7,7 +7,9 @@ type HeaderWrapperProps = {
   hasHeader?: boolean;
 };
 
-export const Container = styled.View``;
+export const Container = styled.View`
+  flex: 1;
+`;
 
 export const HeaderWrapper = styled.View<HeaderWrapperProps>`
   flex-direction: row;
@@ -38,4 +40,5 @@ const ItemSeparator = styled.View`
 export const List = styled.FlatList.attrs({
   showsVerticalScrollIndicator: false,
   ItemSeparatorComponent: ItemSeparator,
+  style: { flex: 1 },
 })`` as unknown as typeof FlatList;

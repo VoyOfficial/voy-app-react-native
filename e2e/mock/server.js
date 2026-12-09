@@ -61,6 +61,12 @@ const handleRequest = async (req, res, options = {}) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const nextPageToken = url.searchParams.get('nextPageToken') || undefined;
+  // eslint-disable-next-line no-console
+  console.log(
+    `[e2e-mock] ${method} ${path}${
+      nextPageToken ? `?nextPageToken=${nextPageToken}` : ''
+    }`,
+  );
 
   if (method === 'OPTIONS') {
     send(res, 204, '');
