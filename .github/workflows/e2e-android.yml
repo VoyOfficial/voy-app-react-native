@@ -88,7 +88,11 @@ jobs:
             echo "Embedded JS bundle is missing voy-paging marker" >&2
             exit 1
           fi
-          echo "voy-paging marker present in embedded bundle"
+          if ! grep -q 'entering prefetch' "$BUNDLE"; then
+            echo "Embedded JS bundle is missing short-page prefetch marker" >&2
+            exit 1
+          fi
+          echo "voy-paging + prefetch markers present in embedded bundle"
       - name: Start E2E mock
         run: |
           node e2e/mock/server.js > e2e-mock.log 2>&1 &

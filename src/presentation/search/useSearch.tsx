@@ -77,14 +77,13 @@ const useSearch = ({
         return;
       }
 
-      // Commit location only with the winning search generation so loadMore
-      // never pages with coordinates from a superseded in-flight search.
-      locationRef.current = location;
-      submittedSearchRef.current = { place: value, filterParam };
-      const token = nextTokenAfterPage(result.items, result.nextPageToken);
-      nextPageTokenRef.current = token;
-      setHasNextPage(Boolean(token));
-      setPlaceList(result.items);
+      // Prefetch page 2 before any list setState so CardList layout/effects
+      // cannot race loadingMoreRef or swallow the follow-up request. Maestro
+      // cannot scroll a non-scrollable FlatList, so short pages must arrive
+      // already filled.
+      let items = result.items;
+      let token = nextTokenAfterPage(result.items, result.nextPageToken);
+
       // eslint-disable-next-line no-console
       console.log(
         `[voy-paging] search page1 items=${result.items.length} token=${
@@ -92,16 +91,13 @@ const useSearch = ({
         } rawToken=${result.nextPageToken || '-'}`,
       );
 
-      // Prefetch inline (same turn as page 1) so short pages do not depend on
-      // FlatList layout or a later effect. Maestro cannot scroll non-scrollable lists.
       if (
         token &&
-        result.items.length > 0 &&
-        result.items.length <= SHORT_PAGE_ITEM_THRESHOLD &&
-        !loadingMoreRef.current
+        items.length > 0 &&
+        items.length <= SHORT_PAGE_ITEM_THRESHOLD
       ) {
-        loadingMoreRef.current = true;
-        setLoadingMore(true);
+        // eslint-disable-next-line no-console
+        console.log('[voy-paging] search entering prefetch');
         try {
           const more = await searchPlaces.search(
             value,
@@ -112,27 +108,35 @@ const useSearch = ({
           if (generation !== searchGenerationRef.current) {
             return;
           }
-          const nextToken = nextTokenAfterPage(more.items, more.nextPageToken);
-          nextPageTokenRef.current = nextToken;
-          setHasNextPage(Boolean(nextToken));
           if (more.items.length > 0) {
-            setPlaceList((prev) => [...prev, ...more.items]);
+            items = [...items, ...more.items];
           }
+          token = nextTokenAfterPage(more.items, more.nextPageToken);
           // eslint-disable-next-line no-console
           console.log(
             `[voy-paging] search prefetch items=${more.items.length} token=${
-              nextToken || '-'
+              token || '-'
+            } total=${items.length}`,
+          );
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.log(
+            `[voy-paging] search prefetch error ${
+              error instanceof Error ? error.message : String(error)
             }`,
           );
-        } catch {
-          // Keep page 1; scroll/loadMore can retry.
-        } finally {
-          if (generation === searchGenerationRef.current) {
-            loadingMoreRef.current = false;
-            setLoadingMore(false);
-          }
         }
       }
+
+      if (generation !== searchGenerationRef.current) {
+        return;
+      }
+
+      locationRef.current = location;
+      submittedSearchRef.current = { place: value, filterParam };
+      nextPageTokenRef.current = token;
+      setHasNextPage(Boolean(token));
+      setPlaceList(items);
     } catch {
       if (generation !== searchGenerationRef.current) {
         return;

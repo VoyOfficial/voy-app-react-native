@@ -64,13 +64,15 @@ const usePlaceList = ({
         listPlaces,
         userLocation,
       );
-      const token = nextTokenAfterPage(
+
+      // Prefetch page 2 before committing the list so CardList cannot race
+      // short-page fill against loadingMoreRef / an in-flight page-1 paint.
+      let items = response.items;
+      let token = nextTokenAfterPage(
         response.items,
         response.nextPageToken,
       );
-      nextPageTokenRef.current = token;
-      setHasNextPage(Boolean(token));
-      setPlaces(response.items);
+
       // eslint-disable-next-line no-console
       console.log(
         `[voy-paging] placeList(${origin}) page1 items=${
@@ -80,12 +82,11 @@ const usePlaceList = ({
 
       if (
         token &&
-        response.items.length > 0 &&
-        response.items.length <= SHORT_PAGE_ITEM_THRESHOLD &&
-        !loadingMoreRef.current
+        items.length > 0 &&
+        items.length <= SHORT_PAGE_ITEM_THRESHOLD
       ) {
-        loadingMoreRef.current = true;
-        setLoadingMore(true);
+        // eslint-disable-next-line no-console
+        console.log(`[voy-paging] placeList(${origin}) entering prefetch`);
         try {
           const more = await getPlacesByOrigin(
             origin,
@@ -94,28 +95,29 @@ const usePlaceList = ({
             userLocation,
             token,
           );
-          const nextToken = nextTokenAfterPage(
-            more.items,
-            more.nextPageToken,
-          );
-          nextPageTokenRef.current = nextToken;
-          setHasNextPage(Boolean(nextToken));
           if (more.items.length > 0) {
-            setPlaces((prev) => [...prev, ...more.items]);
+            items = [...items, ...more.items];
           }
+          token = nextTokenAfterPage(more.items, more.nextPageToken);
           // eslint-disable-next-line no-console
           console.log(
             `[voy-paging] placeList(${origin}) prefetch items=${
               more.items.length
-            } token=${nextToken || '-'}`,
+            } token=${token || '-'} total=${items.length}`,
           );
-        } catch {
-          // Keep page 1; scroll/loadMore can retry.
-        } finally {
-          loadingMoreRef.current = false;
-          setLoadingMore(false);
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.log(
+            `[voy-paging] placeList(${origin}) prefetch error ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
         }
       }
+
+      nextPageTokenRef.current = token;
+      setHasNextPage(Boolean(token));
+      setPlaces(items);
     } catch {
       nextPageTokenRef.current = undefined;
       setHasNextPage(false);
