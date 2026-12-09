@@ -367,6 +367,84 @@ describe('Presentation: useSearch', () => {
     expect(result.current.placeList).toEqual([]);
   });
 
+  test('should not let a stale search overwrite loadMore location', async () => {
+    const stalePage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const winningPage = placeListFactory(3).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const secondPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+
+    let resolveStaleGeo: ((coords: Coordinates) => void) | null = null;
+    let geoCalls = 0;
+    class RacingLocation implements LocationService {
+      requestPermission = async () => true;
+      getCurrentPosition = async () => {
+        geoCalls += 1;
+        if (geoCalls === 1) {
+          return new Promise((resolve) => {
+            resolveStaleGeo = resolve;
+          });
+        }
+        return { latitude: -30, longitude: -40 };
+      };
+    }
+
+    const loadMoreLocations: Location[] = [];
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.search = async (place, filterParam, location, nextPageToken) => {
+      searchPlaces.place = place;
+      searchPlaces.filterParam = filterParam;
+      searchPlaces.location = location;
+      searchPlaces.nextPageToken = nextPageToken;
+      searchPlaces.callCount += 1;
+
+      if (nextPageToken) {
+        loadMoreLocations.push(location);
+        return { items: secondPage };
+      }
+      if (place === 'Winning') {
+        return { items: winningPage, nextPageToken: 'page-2' };
+      }
+      return { items: stalePage, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() =>
+      useSearch(
+        makeProps({
+          searchPlaces,
+          locationService: new RacingLocation(),
+        }),
+      ),
+    );
+
+    const staleSearch = result.current.searchTo('Stale');
+    await waitFor(() => {
+      expect(geoCalls).toBe(1);
+    });
+
+    await result.current.searchTo('Winning');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(3);
+    });
+
+    resolveStaleGeo?.({ latitude: -10, longitude: -20 });
+    await staleSearch;
+
+    await result.current.loadMore();
+
+    expect(loadMoreLocations).toEqual([{ lat: '-30', long: '-40' }]);
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(5);
+    });
+  });
+
   test('should call navigate function correctly when call showMoreDetails function', async () => {
     const navigateSpy = jest.fn();
     const searchPlaces = new SearchPlacesFake();

@@ -66,13 +66,15 @@ const useSearch = ({
         lat: coordinates.latitude.toString(),
         long: coordinates.longitude.toString(),
       };
-      locationRef.current = location;
       const result = await searchPlaces.search(value, filterParam, location);
 
       if (generation !== searchGenerationRef.current) {
         return;
       }
 
+      // Commit location only with the winning search generation so loadMore
+      // never pages with coordinates from a superseded in-flight search.
+      locationRef.current = location;
       submittedSearchRef.current = { place: value, filterParam };
       nextPageTokenRef.current = nextTokenAfterPage(
         result.items,
