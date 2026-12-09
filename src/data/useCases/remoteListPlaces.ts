@@ -5,6 +5,7 @@ import { AnalyticsTracker } from '~/domain/analytics';
 import { NoPermissionError, UnexpectedError } from '../errors';
 import {
   ApiNearbyPlace,
+  buildUrlWithQuery,
   mapApiNearbyPlaceToPlaceModel,
   mapNearbyPlacesResponse,
 } from '../helpers';
@@ -21,16 +22,12 @@ export default class RemoteListPlaces implements ListPlaces {
     location: Location,
     nextPageToken?: string,
   ): Promise<PaginatedResult<PlaceModel>> => {
-    const params = new URLSearchParams({
-      longitude: location.long,
-      latitude: location.lat,
-    });
-    if (nextPageToken) {
-      params.set('nextPageToken', nextPageToken);
-    }
-
     const httpResponse = await this.httpGetClient.get({
-      url: `${this.url}?${params.toString()}`,
+      url: buildUrlWithQuery(this.url, {
+        longitude: location.long,
+        latitude: location.lat,
+        nextPageToken,
+      }),
     });
 
     switch (httpResponse.statusCode) {

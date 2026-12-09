@@ -5,6 +5,7 @@ import { AnalyticsTracker } from '~/domain/analytics';
 import { HttpGetClient, HttpStatusCode } from '../http';
 import {
   ApiNearbyPlace,
+  buildUrlWithQuery,
   mapApiNearbyPlaceToRecommendationModel,
   mapNearbyPlacesResponse,
 } from '../helpers';
@@ -21,16 +22,12 @@ export default class RemoteListRecommendations implements ListRecommendations {
     location: Location,
     nextPageToken?: string,
   ): Promise<PaginatedResult<RecommendationModel>> {
-    const params = new URLSearchParams({
-      latitude: location.lat,
-      longitude: location.long,
-    });
-    if (nextPageToken) {
-      params.set('nextPageToken', nextPageToken);
-    }
-
     const { statusCode, body } = await this.httpGetClient.get({
-      url: `${this.url}?${params.toString()}`,
+      url: buildUrlWithQuery(this.url, {
+        latitude: location.lat,
+        longitude: location.long,
+        nextPageToken,
+      }),
     });
 
     switch (statusCode) {
