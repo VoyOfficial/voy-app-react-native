@@ -74,7 +74,7 @@ describe('Presentation: usePlaceList', () => {
     });
   });
 
-  test('should append places when loadMore is called with nextPageToken', async () => {
+  test('should auto-prefetch the next page when the first page is short', async () => {
     const firstPage = placeListFactory(2);
     const secondPage = placeListFactory(2);
     const listPlaces = new ListPlacesSpy(firstPage);
@@ -97,13 +97,126 @@ describe('Presentation: usePlaceList', () => {
     } = makeSut({ listPlaces, origin: Origin.Places });
 
     await waitFor(() => {
-      expect(result.current.list).toHaveLength(2);
+      expect(result.current.list).toHaveLength(4);
+      expect(listPlaces.list).toHaveBeenCalledTimes(2);
+      expect(listPlaces.list).toHaveBeenLastCalledWith(
+        expect.any(Object),
+        'places-2',
+      );
+    });
+  });
+
+  test('should prefetch page 2 before committing list (Descobrir E2E contract)', async () => {
+    const firstPage = placeListFactory(2).map((item, index) => ({
+      ...item,
+      id: `d1-${index}`,
+      title: `Descobrir-${index}`,
+    }));
+    const secondPage = placeListFactory(2).map((item, index) => ({
+      ...item,
+      id: `d2-${index}`,
+      title: index === 0 ? 'E2E Padaria Aurora' : `Descobrir-p2-${index}`,
+    }));
+
+    const tokensSeen: Array<string | undefined> = [];
+    const listLengthWhenCalled: number[] = [];
+    const listPlaces = new ListPlacesSpy(firstPage);
+    listPlaces.list = jest.fn(async (_location, nextPageToken?: string) => {
+      tokensSeen.push(nextPageToken);
+      listLengthWhenCalled.push(result.current.list.length);
+      if (nextPageToken) {
+        return { items: secondPage };
+      }
+      return { items: firstPage, nextPageToken: 'e2e-page-2' };
+    });
+
+    const {
+      sut: { result },
+    } = makeSut({ listPlaces, origin: Origin.Places });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(4);
+    });
+
+    expect(tokensSeen).toEqual([undefined, 'e2e-page-2']);
+    expect(listLengthWhenCalled).toEqual([0, 0]);
+    expect(result.current.list[2].title).toBe('E2E Padaria Aurora');
+  });
+
+  test('should prefetch page 2 before committing list (Recomendações E2E contract)', async () => {
+    const firstPage = [
+      { ...recommendationModelFactory(), id: 'r0', title: 'Rec 0' },
+      { ...recommendationModelFactory(), id: 'r1', title: 'Rec 1' },
+    ];
+    const secondPage = [
+      {
+        ...recommendationModelFactory(),
+        id: 'r2',
+        title: 'E2E Cafe Specialty',
+      },
+      { ...recommendationModelFactory(), id: 'r3', title: 'Rec 3' },
+    ];
+
+    const tokensSeen: Array<string | undefined> = [];
+    const listLengthWhenCalled: number[] = [];
+    const listRecommendations = new ListRecommendationsSpy();
+    listRecommendations.list = jest.fn(
+      async (_location, nextPageToken?: string) => {
+        tokensSeen.push(nextPageToken);
+        listLengthWhenCalled.push(result.current.list.length);
+        if (nextPageToken) {
+          return { items: secondPage };
+        }
+        return { items: firstPage, nextPageToken: 'e2e-page-2' };
+      },
+    );
+
+    const {
+      sut: { result },
+    } = makeSut({
+      listRecommendations,
+      origin: Origin.Recommendations,
+    });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(4);
+    });
+
+    expect(tokensSeen).toEqual([undefined, 'e2e-page-2']);
+    expect(listLengthWhenCalled).toEqual([0, 0]);
+    expect(result.current.list[2].title).toBe('E2E Cafe Specialty');
+  });
+
+  test('should append places when loadMore is called with nextPageToken', async () => {
+    const firstPage = placeListFactory(5);
+    const secondPage = placeListFactory(2);
+    const listPlaces = new ListPlacesSpy(firstPage);
+    listPlaces.paginatedResult = {
+      items: firstPage,
+      nextPageToken: 'places-2',
+    };
+    listPlaces.list = jest
+      .fn()
+      .mockResolvedValueOnce({
+        items: firstPage,
+        nextPageToken: 'places-2',
+      })
+      .mockResolvedValueOnce({
+        items: secondPage,
+      });
+
+    const {
+      sut: { result },
+    } = makeSut({ listPlaces, origin: Origin.Places });
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(5);
     });
 
     await result.current.loadMore();
 
     await waitFor(() => {
-      expect(result.current.list).toHaveLength(4);
+      expect(result.current.list).toHaveLength(7);
       expect(listPlaces.list).toHaveBeenCalledTimes(2);
       expect(listPlaces.list).toHaveBeenLastCalledWith(
         expect.any(Object),
@@ -130,7 +243,8 @@ describe('Presentation: usePlaceList', () => {
   });
 
   test('should clear nextPageToken when loadMore returns an empty page', async () => {
-    const firstPage = placeListFactory(2);
+    // 5 items avoids short-page auto-prefetch so we control loadMore timing.
+    const firstPage = placeListFactory(5);
     const listPlaces = new ListPlacesSpy(firstPage);
     listPlaces.list = jest
       .fn()
@@ -148,20 +262,20 @@ describe('Presentation: usePlaceList', () => {
     } = makeSut({ listPlaces, origin: Origin.Places });
 
     await waitFor(() => {
-      expect(result.current.list).toHaveLength(2);
+      expect(result.current.list).toHaveLength(5);
     });
 
     await result.current.loadMore();
     await result.current.loadMore();
 
     await waitFor(() => {
-      expect(result.current.list).toHaveLength(2);
+      expect(result.current.list).toHaveLength(5);
       expect(listPlaces.list).toHaveBeenCalledTimes(2);
     });
   });
 
   test('should keep list when loadMore fails', async () => {
-    const firstPage = placeListFactory(2);
+    const firstPage = placeListFactory(5);
     const listPlaces = new ListPlacesSpy(firstPage);
     listPlaces.list = jest
       .fn()
@@ -176,13 +290,13 @@ describe('Presentation: usePlaceList', () => {
     } = makeSut({ listPlaces, origin: Origin.Places });
 
     await waitFor(() => {
-      expect(result.current.list).toHaveLength(2);
+      expect(result.current.list).toHaveLength(5);
     });
 
     await result.current.loadMore();
 
     await waitFor(() => {
-      expect(result.current.list).toHaveLength(2);
+      expect(result.current.list).toHaveLength(5);
       expect(result.current.loadingMore).toBe(false);
     });
   });

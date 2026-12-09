@@ -4,6 +4,10 @@ import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
 import { Place } from '../components/cardList';
 import { GenericObject } from '../../main/types/genericObject';
+import {
+  appendShortPageIfNeeded,
+  nextTokenAfterPage,
+} from '../helpers/paging';
 import getPlacesByOrigin from './helpers/getPlacesByOrigin';
 import { Origin } from './origin';
 
@@ -15,6 +19,7 @@ export type PlaceListViewModel = {
   showMoreDetails: (place: Place) => void;
   loadMore: () => Promise<void>;
   loadingMore: boolean;
+  hasNextPage: boolean;
 };
 
 type Props = {
@@ -27,11 +32,6 @@ type Props = {
 
 type UserLocation = { lat: string; long: string };
 
-const nextTokenAfterPage = (
-  items: unknown[],
-  nextPageToken?: string,
-): string | undefined => (items.length === 0 ? undefined : nextPageToken);
-
 const usePlaceList = ({
   navigate,
   origin,
@@ -41,17 +41,26 @@ const usePlaceList = ({
 }: Props): PlaceListViewModel => {
   const [places, setPlaces] = useState<Place[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const nextPageTokenRef = useRef<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const locationRef = useRef<UserLocation>({ lat: '', long: '' });
+  const mountedRef = useRef(true);
 
   useEffect(() => {
+    mountedRef.current = true;
     getPlaces();
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const getPlaces = async () => {
     try {
       const userLocation = await getUserLocation();
+      if (!mountedRef.current) {
+        return;
+      }
       locationRef.current = userLocation;
       const response = await getPlacesByOrigin(
         origin,
@@ -59,13 +68,37 @@ const usePlaceList = ({
         listPlaces,
         userLocation,
       );
-      nextPageTokenRef.current = nextTokenAfterPage(
-        response.items,
-        response.nextPageToken,
+
+      if (!mountedRef.current) {
+        return;
+      }
+
+      const paged = await appendShortPageIfNeeded(
+        response,
+        (token) =>
+          getPlacesByOrigin(
+            origin,
+            listRecommendations,
+            listPlaces,
+            userLocation,
+            token,
+          ),
+        () => !mountedRef.current,
       );
-      setPlaces(response.items);
+
+      if (!mountedRef.current) {
+        return;
+      }
+
+      nextPageTokenRef.current = paged.nextPageToken;
+      setHasNextPage(Boolean(paged.nextPageToken));
+      setPlaces(paged.items);
     } catch {
+      if (!mountedRef.current) {
+        return;
+      }
       nextPageTokenRef.current = undefined;
+      setHasNextPage(false);
       setPlaces([]);
     }
   };
@@ -97,17 +130,24 @@ const usePlaceList = ({
         locationRef.current,
         token,
       );
-      nextPageTokenRef.current = nextTokenAfterPage(
+      if (!mountedRef.current) {
+        return;
+      }
+      const nextToken = nextTokenAfterPage(
         response.items,
         response.nextPageToken,
       );
+      nextPageTokenRef.current = nextToken;
+      setHasNextPage(Boolean(nextToken));
       if (response.items.length > 0) {
         setPlaces((prev) => [...prev, ...response.items]);
       }
     } catch {
     } finally {
-      loadingMoreRef.current = false;
-      setLoadingMore(false);
+      if (mountedRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
   };
 
@@ -121,6 +161,7 @@ const usePlaceList = ({
     showMoreDetails,
     loadMore,
     loadingMore,
+    hasNextPage,
   };
 };
 

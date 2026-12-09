@@ -1,0 +1,57 @@
+# Search scroll → loadMore: PAGE_SIZE=6 then page-2 E2E Cafe Indie.
+# Skeleton screenshot is opportunistic (no hard assert) — Maestro cannot
+# reliably see list_loading_more_id during the transient footer window.
+appId: com.voy
+---
+- startRecording: search-load-more
+- setLocation:
+    latitude: -23.5505
+    longitude: -46.6333
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "search_button_id"
+    timeout: 120000
+- tapOn:
+    id: "search_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "search_input_id"
+    timeout: 60000
+- tapOn:
+    id: "search_input_id"
+- inputText: "cafe"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "title_0_id"
+      text: "E2E Cafe Rooftop"
+    timeout: 60000
+- assertVisible:
+    id: "list_card_0_id"
+- assertNotVisible:
+    id: "title_6_id"
+- takeScreenshot: search-load-more-page-1
+- scrollUntilVisible:
+    element:
+      id: "title_5_id"
+    direction: DOWN
+    timeout: 60000
+    visibilityPercentage: 50
+- swipe:
+    direction: UP
+- waitForAnimationToEnd
+- takeScreenshot: search-load-more-skeleton
+- scrollUntilVisible:
+    element:
+      id: "title_6_id"
+      text: "E2E Cafe Indie"
+    direction: DOWN
+    timeout: 60000
+- assertVisible:
+    id: "list_card_6_id"
+- takeScreenshot: search-load-more-page-2
+- stopRecording

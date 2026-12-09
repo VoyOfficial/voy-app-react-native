@@ -5,6 +5,10 @@ import { FilterParam } from '~/domain/params';
 import { Routes } from '~/main/navigation';
 import { GenericObject } from '../../main/types/genericObject';
 import { Place } from '../components/cardList';
+import {
+  appendShortPageIfNeeded,
+  nextTokenAfterPage,
+} from '../helpers/paging';
 import FilterModel from './model/Filter';
 import { SearchViewModel } from './search';
 
@@ -21,10 +25,7 @@ type SubmittedSearch = {
   filterParam: FilterParam;
 };
 
-const nextTokenAfterPage = (
-  items: unknown[],
-  nextPageToken?: string,
-): string | undefined => (items.length === 0 ? undefined : nextPageToken);
+type UserLocation = { lat: string; long: string };
 
 const useSearch = ({
   searchPlaces,
@@ -37,10 +38,12 @@ const useSearch = ({
   const [searchValue, setSearchValue] = useState('');
   const [placeList, setPlaceList] = useState<Array<Place>>([]);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const nextPageTokenRef = useRef<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const submittedSearchRef = useRef<SubmittedSearch | null>(null);
   const searchGenerationRef = useRef(0);
+  const locationRef = useRef<UserLocation>({ lat: '', long: '' });
 
   const filter = () => {
     setShowFilterOptions(!showFilterOptions);
@@ -56,30 +59,42 @@ const useSearch = ({
     nextPageTokenRef.current = undefined;
     loadingMoreRef.current = false;
     setLoadingMore(false);
+    setHasNextPage(false);
 
     try {
       const coordinates = await locationService.getCurrentPosition();
-      const result = await searchPlaces.search(value, filterParam, {
+      const location = {
         lat: coordinates.latitude.toString(),
         long: coordinates.longitude.toString(),
-      });
+      };
+      const result = await searchPlaces.search(value, filterParam, location);
 
       if (generation !== searchGenerationRef.current) {
         return;
       }
 
-      submittedSearchRef.current = { place: value, filterParam };
-      nextPageTokenRef.current = nextTokenAfterPage(
-        result.items,
-        result.nextPageToken,
+      const paged = await appendShortPageIfNeeded(
+        result,
+        (token) => searchPlaces.search(value, filterParam, location, token),
+        () => generation !== searchGenerationRef.current,
       );
-      setPlaceList(result.items);
+
+      if (generation !== searchGenerationRef.current) {
+        return;
+      }
+
+      locationRef.current = location;
+      submittedSearchRef.current = { place: value, filterParam };
+      nextPageTokenRef.current = paged.nextPageToken;
+      setHasNextPage(Boolean(paged.nextPageToken));
+      setPlaceList(paged.items);
     } catch {
       if (generation !== searchGenerationRef.current) {
         return;
       }
       submittedSearchRef.current = null;
       nextPageTokenRef.current = undefined;
+      setHasNextPage(false);
       setPlaceList([]);
     }
   };
@@ -94,14 +109,10 @@ const useSearch = ({
     setLoadingMore(true);
 
     try {
-      const coordinates = await locationService.getCurrentPosition();
       const result = await searchPlaces.search(
         submitted.place,
         submitted.filterParam,
-        {
-          lat: coordinates.latitude.toString(),
-          long: coordinates.longitude.toString(),
-        },
+        locationRef.current,
         token,
       );
 
@@ -109,10 +120,12 @@ const useSearch = ({
         return;
       }
 
-      nextPageTokenRef.current = nextTokenAfterPage(
+      const nextToken = nextTokenAfterPage(
         result.items,
         result.nextPageToken,
       );
+      nextPageTokenRef.current = nextToken;
+      setHasNextPage(Boolean(nextToken));
       if (result.items.length > 0) {
         setPlaceList((prev) => [...prev, ...result.items]);
       }
@@ -139,6 +152,7 @@ const useSearch = ({
     goBack: back,
     loadMore,
     loadingMore,
+    hasNextPage,
     placeList,
     searchTo,
     searchValue,

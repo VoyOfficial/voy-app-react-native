@@ -19,12 +19,16 @@ Spike [#110](https://github.com/VoyOfficial/voy-app-react-native/issues/110): sm
 | `smoke-home-search.yaml` | Home lists + Search results with title/rating/distance from mock |
 | `search-filter-order.yaml` | Re-search after changing order/filter; list adapts (Mais avaliados → Mais próximo → Cafeteiras) |
 | `search-place-details.yaml` | Tap search card → Place Details title/description/rating |
+| `search-load-more.yaml` | Search scroll → `loadMore` → `title_6_id` (E2E Cafe Indie) |
+| `placelist-descobrir-load-more.yaml` | Descobrir scroll → `loadMore` → `title_6_id` (E2E Parque das Flores) |
+| `placelist-recommendations-load-more.yaml` | Recomendações scroll → `loadMore` → `title_6_id` (E2E Sushi House) |
 
 ## Selectors in use
 
 - Home / Search: `search_button_id`, `search_input_id`, `list_card_0_id`, `title_0_id`, `rating_0_id`, `distance_of_local_0_id`
 - Filter: `filter_button_id`, `filter_panel_id`, `order_by_button_id`, `order_options_id`, `order_button_*_id`, `filter_by_button_id`, `filter_options_id`, `filter_button_*_id`
 - Details: `place_details_container_id`, `title_id`, `description_id`, `rating_id`
+- PlaceList / infinite scroll: `see_all_button_id`, `onpress-see-all`, `place_list_screen_id`, `place_list_id`, `title_6_id`, `list_card_6_id`
 
 Do not add text/xpath selectors. If a screen lacks a `testID`, add the minimum one in presentation and keep the flow on ids.
 
@@ -39,11 +43,13 @@ Do not add text/xpath selectors. If a screen lacks a `testID`, add the minimum o
 
 Base URL the app must use: `{API_URL}` where `API_URL` ends with `/api/registration`.
 
+Catalog size is 20 (`LIST_SIZE`); list/search return a first page of `PAGE_SIZE=6` with `nextPageToken=e2e-page-2` (large enough to skip short-page prefetch). Passing that token returns the remaining items. Maestro load-more flows scroll until `title_6_id` to prove `onEndReached` / `loadMore` append.
+
 | Method | Path | Response |
 |--------|------|----------|
-| GET | `/v1/places/recommendations?latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
-| GET | `/v1/places?latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
-| POST | `/v1/places/search?place&latitude&longitude` | `{ places: ApiNearbyPlace[] }` (20 items) |
+| GET | `/v1/places/recommendations?latitude&longitude[&nextPageToken]` | `{ places, nextPageToken? }` |
+| GET | `/v1/places?latitude&longitude[&nextPageToken]` | `{ places, nextPageToken? }` |
+| POST | `/v1/places/search?place&latitude&longitude[&nextPageToken]` | `{ places, nextPageToken? }` (honors body `types` / `ordination`) |
 | GET | `/v1/places/:id` | Place details payload for Place Details screen |
 
 Start: `yarn e2e:mock` (listens on `0.0.0.0:8080` by default; override with `E2E_MOCK_PORT`).

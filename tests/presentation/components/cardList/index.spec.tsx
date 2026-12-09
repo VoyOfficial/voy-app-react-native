@@ -11,6 +11,10 @@ import { makeTitle } from '../../../presentation/helpers/testFactories';
 import { renderWithTheme } from '../../helpers/renderWithTheme';
 
 describe('Components: CardList', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   test('should show title of CardList with success', () => {
     const title = makeTitle();
     const {
@@ -98,10 +102,166 @@ describe('Components: CardList', () => {
 
     expect(queryByTestId('see_all_button_id')).not.toBeTruthy();
   });
+
+  test('should request next page when scrolling near the end', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+    });
+
+    fireEvent.scroll(getByTestId('place_list_id'), {
+      nativeEvent: {
+        contentOffset: { y: 500, x: 0 },
+        contentSize: { height: 600, width: 400 },
+        layoutMeasurement: { height: 400, width: 400 },
+      },
+    });
+
+    expect(onEndReached).toHaveBeenCalled();
+  });
+
+  test('should not request next page on scroll when hasNextPage is false', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: false,
+      onEndReached,
+    });
+
+    fireEvent.scroll(getByTestId('place_list_id'), {
+      nativeEvent: {
+        contentOffset: { y: 500, x: 0 },
+        contentSize: { height: 600, width: 400 },
+        layoutMeasurement: { height: 400, width: 400 },
+      },
+    });
+
+    expect(onEndReached).not.toHaveBeenCalled();
+  });
+
+  test('should auto-fetch when content is shorter than the viewport', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+      placeCount: 5,
+    });
+
+    const list = getByTestId('place_list_id');
+    // Content-size can arrive before layout in RN; either order must fetch once.
+    fireEvent(list, 'contentSizeChange', 400, 300);
+    fireEvent(list, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+    });
+
+    expect(onEndReached).toHaveBeenCalled();
+  });
+
+  test('should auto-fetch when layout arrives before content size', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+      placeCount: 5,
+    });
+
+    const list = getByTestId('place_list_id');
+    fireEvent(list, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+    });
+    fireEvent(list, 'contentSizeChange', 400, 300);
+
+    expect(onEndReached).toHaveBeenCalled();
+  });
+
+  test('should not auto-fetch when content already fills the viewport', () => {
+    const onEndReached = jest.fn();
+    const {
+      sut: { getByTestId },
+    } = makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+      placeCount: 5,
+    });
+
+    const list = getByTestId('place_list_id');
+    fireEvent(list, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 400 } },
+    });
+    fireEvent(list, 'contentSizeChange', 400, 900);
+
+    expect(onEndReached).not.toHaveBeenCalled();
+  });
+
+  test('should auto-fetch short pages when content size never arrives', () => {
+    jest.useFakeTimers();
+    const onEndReached = jest.fn();
+    makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+      placeCount: 2,
+    });
+
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(100);
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  test('should not optimistic-fetch when item count looks full and size is unknown', () => {
+    jest.useFakeTimers();
+    const onEndReached = jest.fn();
+    makeSut('', true, '', {
+      hasNextPage: true,
+      onEndReached,
+      placeCount: 5,
+    });
+
+    jest.advanceTimersByTime(100);
+    expect(onEndReached).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
+  test('should show full-width skeleton footer while loading more', () => {
+    const {
+      sut: { getByTestId, queryByTestId },
+    } = makeSut('', true, '', { loadingMore: true });
+
+    const skeleton = getByTestId('list_loading_more_id');
+    expect(skeleton).toBeTruthy();
+    expect(skeleton.props.accessibilityRole).toEqual('progressbar');
+    expect(queryByTestId('list_loading_more_id')).toBeTruthy();
+  });
+
+  test('should hide skeleton footer when not loading more', () => {
+    const {
+      sut: { queryByTestId },
+    } = makeSut('', true, '', { loadingMore: false });
+
+    expect(queryByTestId('list_loading_more_id')).toBeNull();
+  });
 });
 
-const makeSut = (title = '', showSeeAllButton = true, seeAllBy = '') => {
-  const placeList = placeListFactory(5);
+const makeSut = (
+  title = '',
+  showSeeAllButton = true,
+  seeAllBy = '',
+  extras: {
+    hasNextPage?: boolean;
+    onEndReached?: () => void;
+    loadingMore?: boolean;
+    placeCount?: number;
+  } = {},
+) => {
+  const placeList = placeListFactory(extras.placeCount ?? 5);
   const seeAll = jest.fn();
   const favorite = jest.fn();
   const showMoreDetails = jest.fn();
@@ -115,6 +275,9 @@ const makeSut = (title = '', showSeeAllButton = true, seeAllBy = '') => {
       showMoreDetails={showMoreDetails}
       showSeeAllButton={showSeeAllButton}
       seeAllBy={seeAllBy}
+      hasNextPage={extras.hasNextPage}
+      onEndReached={extras.onEndReached}
+      loadingMore={extras.loadingMore}
     />,
   );
 

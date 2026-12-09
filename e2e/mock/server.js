@@ -5,6 +5,8 @@
  *
  * Base path: /api/registration/v1
  * Emulator host: bind 0.0.0.0 and point API_URL at http://10.0.2.2:<port>/api/registration
+ *
+ * List/search honor query `nextPageToken` (NearbyPlacesResponse paging).
  */
 
 const http = require('http');
@@ -16,15 +18,47 @@ const BASE = '/api/registration/v1';
 
 const getPort = () => Number(process.env.E2E_MOCK_PORT || DEFAULT_PORT);
 
+/** Holds page-2 long enough for Maestro to screenshot the load-more skeleton. */
+const getPage2DelayMs = () =>
+  Number(process.env.E2E_MOCK_PAGE2_DELAY_MS || 0);
+
+const maybeDelayPage2 = async (nextPageToken) => {
+  if (!nextPageToken) {
+    return;
+  }
+  const ms = getPage2DelayMs();
+  if (!(ms > 0)) {
+    return;
+  }
+  // eslint-disable-next-line no-console
+  console.log(`[e2e-mock] delaying page-2 response ${ms}ms`);
+  await new Promise((resolve) => setTimeout(resolve, ms));
+};
+
 const send = (res, statusCode, body) => {
   const isEmpty = body === undefined || body === null || body === '';
-  const payload = isEmpty ? '' : JSON.stringify(body);
+  // Put nextPageToken first so truncation bugs are obvious in logs/clients.
+  const ordered =
+    !isEmpty &&
+    typeof body === 'object' &&
+    !Array.isArray(body) &&
+    body.nextPageToken
+      ? { nextPageToken: body.nextPageToken, places: body.places }
+      : body;
+  const payload = isEmpty ? '' : JSON.stringify(ordered);
+  // eslint-disable-next-line no-console
+  console.log(
+    `[e2e-mock] send ${statusCode} bytes=${Buffer.byteLength(payload)} token=${
+      ordered && ordered.nextPageToken ? ordered.nextPageToken : '-'
+    } places=${
+      ordered && Array.isArray(ordered.places) ? ordered.places.length : '-'
+    }`,
+  );
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': '*',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-    'Content-Length': Buffer.byteLength(payload),
   });
   res.end(payload);
 };
@@ -58,6 +92,13 @@ const handleRequest = async (req, res, options = {}) => {
   const method = (req.method || 'GET').toUpperCase();
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
   const path = url.pathname.replace(/\/+$/, '') || '/';
+  const nextPageToken = url.searchParams.get('nextPageToken') || undefined;
+  // eslint-disable-next-line no-console
+  console.log(
+    `[e2e-mock] ${method} ${path}${url.search || ''}${
+      nextPageToken ? ` (pageToken=${nextPageToken})` : ''
+    }`,
+  );
 
   if (method === 'OPTIONS') {
     send(res, 204, '');
@@ -65,7 +106,8 @@ const handleRequest = async (req, res, options = {}) => {
   }
 
   if (method === 'GET' && path === `${BASE}/places/recommendations`) {
-    send(res, 200, { places: fixtures.recommendations });
+    await maybeDelayPage2(nextPageToken);
+    send(res, 200, fixtures.listRecommendations(nextPageToken));
     return { statusCode: 200, path };
   }
 
@@ -77,13 +119,15 @@ const handleRequest = async (req, res, options = {}) => {
       send(res, 400, { error: 'invalid json body' });
       return { statusCode: 400, path };
     }
-    send(res, 200, { places: fixtures.searchPlaces(body || {}) });
+    await maybeDelayPage2(nextPageToken);
+    send(res, 200, fixtures.searchPlaces(body || {}, nextPageToken));
     return { statusCode: 200, path };
   }
 
   // Exact list route before /places/:id
   if (method === 'GET' && path === `${BASE}/places`) {
-    send(res, 200, { places: fixtures.places });
+    await maybeDelayPage2(nextPageToken);
+    send(res, 200, fixtures.listPlaces(nextPageToken));
     return { statusCode: 200, path };
   }
 
@@ -132,6 +176,7 @@ if (require.main === module) {
 module.exports = {
   BASE,
   createServer,
+  getPage2DelayMs,
   getPort,
   handleRequest,
   start,

@@ -1,13 +1,19 @@
 /**
  * Deterministic ApiNearbyPlace-shaped payloads for the E2E mock.
  * Keep fields aligned with src/data/helpers/mapApiNearbyPlace.ts.
- * Each list ships 20 entries so Home / Search smoke can scroll and vary scenarios.
+ * Each catalog has LIST_SIZE entries; list/search endpoints paginate with
+ * PAGE_SIZE + nextPageToken so Maestro can prove loadMore append.
  *
  * Search also adapts to POST body `{ types, ordination }` so E2E can prove
  * filter / ordenação change the visible list.
  */
 
 const LIST_SIZE = 20;
+// First page must exceed SHORT_PAGE_ITEM_THRESHOLD (4) so hooks/CardList do
+// NOT auto-prefetch — Maestro then proves scroll → onEndReached → append.
+// ~4 ListCards fit the emulator viewport; 6 items make the list scrollable.
+const PAGE_SIZE = 6;
+const PAGE_2_TOKEN = 'e2e-page-2';
 
 /** Labels mirror src/domain/enums/Filter.ts */
 const FILTER_TYPES = [
@@ -195,10 +201,28 @@ const sortByOrdination = (items, ordination) => {
 };
 
 /**
+ * Token-based paging for NearbyPlacesResponse.
+ * First page → PAGE_SIZE items + PAGE_2_TOKEN when more exist.
+ * PAGE_2_TOKEN → remaining items, no further token.
+ */
+const paginate = (items, nextPageToken) => {
+  if (nextPageToken === PAGE_2_TOKEN) {
+    return { places: items.slice(PAGE_SIZE) };
+  }
+
+  const page = items.slice(0, PAGE_SIZE);
+  if (items.length > PAGE_SIZE) {
+    return { places: page, nextPageToken: PAGE_2_TOKEN };
+  }
+  return { places: page };
+};
+
+/**
  * Apply filter types + ordination like a real search backend would.
  * Unknown / empty types → full catalog; missing ordination → Mais avaliados.
+ * Returns a paginated NearbyPlacesResponse.
  */
-const searchPlaces = (body = {}) => {
+const searchPlaces = (body = {}, nextPageToken) => {
   const types = Array.isArray(body.types) ? body.types : [];
   const ordination = body.ordination || ORDINATION.MostRated;
 
@@ -207,8 +231,13 @@ const searchPlaces = (body = {}) => {
       ? searchResults
       : searchResults.filter((item) => types.includes(item.category));
 
-  return sortByOrdination(filtered, ordination);
+  return paginate(sortByOrdination(filtered, ordination), nextPageToken);
 };
+
+const listPlaces = (nextPageToken) => paginate(places, nextPageToken);
+
+const listRecommendations = (nextPageToken) =>
+  paginate(recommendations, nextPageToken);
 
 const getPlaceDetails = (id) => {
   const match =
@@ -236,11 +265,15 @@ const getPlaceDetails = (id) => {
 
 module.exports = {
   LIST_SIZE,
+  PAGE_SIZE,
+  PAGE_2_TOKEN,
   FILTER_TYPES,
   ORDINATION,
   places,
   recommendations,
   searchResults,
   searchPlaces,
+  listPlaces,
+  listRecommendations,
   getPlaceDetails,
 };

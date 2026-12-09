@@ -28,6 +28,7 @@ export type SearchViewModel = {
   goBack: () => void;
   loadMore: () => Promise<void>;
   loadingMore: boolean;
+  hasNextPage: boolean;
 };
 
 const CardListFactory = ({
@@ -35,11 +36,13 @@ const CardListFactory = ({
   showMoreDetails,
   loadMore,
   loadingMore,
+  hasNextPage,
 }: {
   placeList: Array<Place>;
   showMoreDetails: (place: Place) => void;
   loadMore: () => Promise<void>;
   loadingMore: boolean;
+  hasNextPage: boolean;
 }) => (
   <CardList
     title={''}
@@ -51,6 +54,8 @@ const CardListFactory = ({
     showMoreDetails={showMoreDetails}
     onEndReached={loadMore}
     loadingMore={loadingMore}
+    hasNextPage={hasNextPage}
+    fillViewport
   />
 );
 
@@ -65,6 +70,7 @@ const Search = ({
   goBack,
   loadMore,
   loadingMore,
+  hasNextPage,
 }: SearchViewModel) => {
   return (
     <Container testID="search_container_id">
@@ -108,6 +114,7 @@ const Search = ({
             showMoreDetails={showMoreDetails}
             loadMore={loadMore}
             loadingMore={loadingMore}
+            hasNextPage={hasNextPage}
           />
         </CardListWrapper>
       )}

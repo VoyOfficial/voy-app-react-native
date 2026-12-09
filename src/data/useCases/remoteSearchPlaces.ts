@@ -6,6 +6,7 @@ import { HttpPostClient, HttpStatusCode } from '../http';
 import { NoAccessError, UnexpectedError } from '../errors';
 import {
   ApiNearbyPlace,
+  buildUrlWithQuery,
   mapApiNearbyPlaceToSearchPlaceModel,
   mapNearbyPlacesResponse,
 } from '../helpers';
@@ -80,14 +81,11 @@ export default class RemoteSearchPlaces implements SearchPlaces {
     location: Location,
     nextPageToken?: string,
   ): string {
-    const params = new URLSearchParams({
+    return buildUrlWithQuery(this.url, {
       place,
       latitude: location.lat,
       longitude: location.long,
+      nextPageToken,
     });
-    if (nextPageToken) {
-      params.set('nextPageToken', nextPageToken);
-    }
-    return `${this.url}?${params.toString()}`;
   }
 }

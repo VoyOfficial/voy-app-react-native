@@ -18,6 +18,8 @@ env:
   MAESTRO_VERSION: '2.12.1'
   MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
   E2E_MOCK_PORT: '8080'
+  # Brief hold so opportunistic skeleton screenshots can catch the footer.
+  E2E_MOCK_PAGE2_DELAY_MS: '2500'
   ENTRY_FILE: index.native.js
   BUNDLE_IN_DEBUG: 'true'
 
@@ -77,11 +79,17 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug \
+          # Clean avoids a stale debug JS bundle when sources change often on the PR.
+          ./gradlew clean assembleDebug \
             -PreactNativeArchitectures=x86_64 \
             --no-daemon \
-            --build-cache
-
+            --no-build-cache
+          BUNDLE="$(find . -name 'index.android.bundle' | head -n 1)"
+          if [ -z "$BUNDLE" ]; then
+            echo "Embedded JS bundle missing after assembleDebug" >&2
+            exit 1
+          fi
+          echo "JS bundle path: ${BUNDLE}"
       - name: Start E2E mock
         run: |
           node e2e/mock/server.js > e2e-mock.log 2>&1 &

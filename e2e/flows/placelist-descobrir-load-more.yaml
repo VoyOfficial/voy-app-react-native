@@ -1,0 +1,54 @@
+# Descobrir scroll → loadMore → E2E Parque das Flores.
+# Skeleton screenshot is opportunistic (no hard assert).
+appId: com.voy
+---
+- startRecording: placelist-descobrir-load-more
+- setLocation:
+    latitude: -23.5505
+    longitude: -46.6333
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "search_button_id"
+    timeout: 120000
+- extendedWaitUntil:
+    visible:
+      id: "see_all_button_id"
+    timeout: 60000
+- tapOn:
+    id: "see_all_button_id"
+- extendedWaitUntil:
+    visible:
+      id: "place_list_screen_id"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "title_0_id"
+      text: "E2E Cafe Central"
+    timeout: 60000
+- assertNotVisible:
+    id: "title_6_id"
+- takeScreenshot: descobrir-load-more-page-1
+- scrollUntilVisible:
+    element:
+      id: "title_5_id"
+    direction: DOWN
+    timeout: 60000
+    visibilityPercentage: 50
+- swipe:
+    direction: UP
+- waitForAnimationToEnd
+- takeScreenshot: descobrir-load-more-skeleton
+- scrollUntilVisible:
+    element:
+      id: "title_6_id"
+      text: "E2E Parque das Flores"
+    direction: DOWN
+    timeout: 60000
+- assertVisible:
+    id: "list_card_6_id"
+- takeScreenshot: descobrir-load-more-page-2
+- stopRecording

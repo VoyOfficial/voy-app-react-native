@@ -176,7 +176,7 @@ describe('Presentation: useSearch', () => {
     });
   });
 
-  test('should append places when loadMore is called with nextPageToken', async () => {
+  test('should auto-prefetch the next page when the first page is short', async () => {
     const firstPage = placeListFactory(2).map((item) => ({
       ...item,
       isSaved: true,
@@ -195,13 +195,120 @@ describe('Presentation: useSearch', () => {
     await result.current.searchTo('Malbec');
 
     await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(4);
+      expect(searchPlaces.nextPageToken).toEqual('page-2');
+      expect(searchPlaces.callCount).toBe(2);
+    });
+  });
+
+  test('should prefetch page 2 before committing placeList (E2E short-page contract)', async () => {
+    const firstPage = placeListFactory(2).map((item, index) => ({
+      ...item,
+      id: `p1-${index}`,
+      title: `Page1-${index}`,
+      isSaved: true,
+    }));
+    const secondPage = placeListFactory(2).map((item, index) => ({
+      ...item,
+      id: `p2-${index}`,
+      title: index === 0 ? 'E2E Cafe Pet Friendly' : `Page2-${index}`,
+      isSaved: true,
+    }));
+
+    const tokensSeen: Array<string | undefined> = [];
+    const listLengthWhenCalled: number[] = [];
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
+      tokensSeen.push(nextPageToken);
+      listLengthWhenCalled.push(result.current.placeList.length);
+      searchPlaces.place = place;
+      searchPlaces.filterParam = filterParam;
+      searchPlaces.location = location;
+      searchPlaces.nextPageToken = nextPageToken;
+      searchPlaces.callCount += 1;
+      if (nextPageToken) {
+        return { items: secondPage };
+      }
+      return { items: firstPage, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('cafe');
+
+    expect(tokensSeen).toEqual([undefined, 'page-2']);
+    // Prefetch must run before any list commit — mirrors Maestro needing title_2
+    // without a scrollable FlatList.
+    expect(listLengthWhenCalled).toEqual([0, 0]);
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(4);
+      expect(result.current.placeList[2].title).toBe('E2E Cafe Pet Friendly');
+      expect(result.current.hasNextPage).toBe(false);
+    });
+  });
+
+  test('should keep page 1 when short-page prefetch fails', async () => {
+    const firstPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
+      searchPlaces.callCount += 1;
+      searchPlaces.nextPageToken = nextPageToken;
+      if (nextPageToken) {
+        throw new Error('page-2 unavailable');
+      }
+      return { items: firstPage, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('cafe');
+
+    await waitFor(() => {
       expect(result.current.placeList).toHaveLength(2);
+      expect(searchPlaces.callCount).toBe(2);
+      expect(result.current.hasNextPage).toBe(true);
+    });
+  });
+
+  test('should append places when loadMore is called with nextPageToken', async () => {
+    const firstPage = placeListFactory(5).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const secondPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.pages = [
+      { items: firstPage, nextPageToken: 'page-2' },
+      { items: secondPage },
+    ];
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('Malbec');
+
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(5);
     });
 
     await result.current.loadMore();
 
     await waitFor(() => {
-      expect(result.current.placeList).toHaveLength(4);
+      expect(result.current.placeList).toHaveLength(7);
       expect(searchPlaces.nextPageToken).toEqual('page-2');
       expect(searchPlaces.callCount).toBe(2);
     });
@@ -220,7 +327,7 @@ describe('Presentation: useSearch', () => {
   });
 
   test('should loadMore with the submitted query even after changing the input', async () => {
-    const firstPage = placeListFactory(2).map((item) => ({
+    const firstPage = placeListFactory(5).map((item) => ({
       ...item,
       isSaved: true,
     }));
@@ -236,6 +343,9 @@ describe('Presentation: useSearch', () => {
     const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
 
     await result.current.searchTo('Malbec');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(5);
+    });
     result.current.changeSearch('edited but not submitted');
 
     await result.current.loadMore();
@@ -243,12 +353,13 @@ describe('Presentation: useSearch', () => {
     expect(searchPlaces.place).toEqual('Malbec');
     expect(searchPlaces.nextPageToken).toEqual('page-2');
     await waitFor(() => {
-      expect(result.current.placeList).toHaveLength(4);
+      expect(result.current.placeList).toHaveLength(7);
     });
   });
 
   test('should ignore stale loadMore after a new search starts', async () => {
-    const firstSearch = placeListFactory(2).map((item) => ({
+    // 5 items avoids short-page auto-prefetch so we control loadMore timing.
+    const firstSearch = placeListFactory(5).map((item) => ({
       ...item,
       isSaved: true,
     }));
@@ -289,7 +400,7 @@ describe('Presentation: useSearch', () => {
 
     await result.current.searchTo('First');
     await waitFor(() => {
-      expect(result.current.placeList).toHaveLength(2);
+      expect(result.current.placeList).toHaveLength(5);
     });
 
     const loadMorePromise = result.current.loadMore();
@@ -312,7 +423,7 @@ describe('Presentation: useSearch', () => {
   });
 
   test('should keep placeList when loadMore fails', async () => {
-    const firstPage = placeListFactory(2).map((item) => ({
+    const firstPage = placeListFactory(5).map((item) => ({
       ...item,
       isSaved: true,
     }));
@@ -332,13 +443,13 @@ describe('Presentation: useSearch', () => {
 
     await result.current.searchTo('Malbec');
     await waitFor(() => {
-      expect(result.current.placeList).toHaveLength(2);
+      expect(result.current.placeList).toHaveLength(5);
     });
 
     await result.current.loadMore();
 
     await waitFor(() => {
-      expect(result.current.placeList).toHaveLength(2);
+      expect(result.current.placeList).toHaveLength(5);
       expect(result.current.loadingMore).toBe(false);
     });
   });
@@ -365,6 +476,81 @@ describe('Presentation: useSearch', () => {
 
     expect(searchPlaces.place).toEqual('');
     expect(result.current.placeList).toEqual([]);
+  });
+
+  test('should not let a stale search overwrite loadMore location', async () => {
+    const stalePage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const winningPage = placeListFactory(3).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+    const secondPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+    }));
+
+    let resolveStaleGeo: ((coords: Coordinates) => void) | null = null;
+    let geoCalls = 0;
+    class RacingLocation implements LocationService {
+      requestPermission = async () => true;
+      getCurrentPosition = async () => {
+        geoCalls += 1;
+        if (geoCalls === 1) {
+          return new Promise((resolve) => {
+            resolveStaleGeo = resolve;
+          });
+        }
+        return { latitude: -30, longitude: -40 };
+      };
+    }
+
+    const loadMoreLocations: Location[] = [];
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.search = async (place, filterParam, location, nextPageToken) => {
+      searchPlaces.place = place;
+      searchPlaces.filterParam = filterParam;
+      searchPlaces.location = location;
+      searchPlaces.nextPageToken = nextPageToken;
+      searchPlaces.callCount += 1;
+
+      if (nextPageToken) {
+        loadMoreLocations.push(location);
+        return { items: secondPage };
+      }
+      if (place === 'Winning') {
+        return { items: winningPage, nextPageToken: 'page-2' };
+      }
+      return { items: stalePage, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() =>
+      useSearch(
+        makeProps({
+          searchPlaces,
+          locationService: new RacingLocation(),
+        }),
+      ),
+    );
+
+    const staleSearch = result.current.searchTo('Stale');
+    await waitFor(() => {
+      expect(geoCalls).toBe(1);
+    });
+
+    await result.current.searchTo('Winning');
+    // Short winning page (3 items) auto-prefetches page 2 with winning location.
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(5);
+      expect(loadMoreLocations).toEqual([{ lat: '-30', long: '-40' }]);
+    });
+
+    resolveStaleGeo?.({ latitude: -10, longitude: -20 });
+    await staleSearch;
+
+    expect(loadMoreLocations).toEqual([{ lat: '-30', long: '-40' }]);
   });
 
   test('should call navigate function correctly when call showMoreDetails function', async () => {

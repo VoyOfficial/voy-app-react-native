@@ -32,6 +32,34 @@ describe('Data: RemoteSearchPlaces', () => {
     expect(httpClient.url).toEqual(`${url}?${expected}`);
   });
 
+  test('should page with nextPageToken when URLSearchParams.set is unavailable (Hermes)', async () => {
+    const Original = global.URLSearchParams;
+    class HermesLikeURLSearchParams extends Original {
+      set(): void {
+        throw new Error('URLSearchParams.set is not implemented');
+      }
+    }
+    // @ts-expect-error RN Hermes double
+    global.URLSearchParams = HermesLikeURLSearchParams;
+
+    try {
+      const nextPageToken = makeNextPageToken();
+      const url = makeUrl();
+      const { sut, httpClient } = makeSut(url);
+      httpClient.response = {
+        statusCode: HttpStatusCode.ok,
+        body: { places: [], nextPageToken: null },
+      };
+
+      await expect(
+        sut.search('coffee shop', filterParam, location, nextPageToken),
+      ).resolves.toEqual({ items: [], nextPageToken: undefined });
+      expect(httpClient.url).toContain(`nextPageToken=${encodeURIComponent(nextPageToken)}`);
+    } finally {
+      global.URLSearchParams = Original;
+    }
+  });
+
   test('should search with httpPostClient calling correct url without nextPageToken', async () => {
     const url = makeUrl();
     const { sut, httpClient } = makeSut(url);
