@@ -1,16 +1,15 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import {
-  ActivityIndicator,
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
 } from 'react-native';
-import { useTheme } from 'styled-components/native';
 import ListCard from '../listCard';
 import {
   Container,
   HeaderWrapper,
   List,
+  LoadingMoreSkeleton,
   SeeAll,
   SeeAllButton,
   Title,
@@ -63,7 +62,6 @@ const CardList = ({
   loadingMore = false,
   hasNextPage,
 }: Props) => {
-  const theme = useTheme();
   const hasHeader = Boolean(title) || showSeeAllButton;
   const listHeightRef = useRef(0);
   const contentHeightRef = useRef(0);
@@ -187,9 +185,10 @@ const CardList = ({
         onEndReachedThreshold={0.3}
         ListFooterComponent={
           loadingMore ? (
-            <ActivityIndicator
+            <LoadingMoreSkeleton
               testID="list_loading_more_id"
-              color={theme.colors.themeColors.primary.light}
+              accessibilityRole="progressbar"
+              accessibilityLabel="Carregando mais lugares"
             />
           ) : null
         }

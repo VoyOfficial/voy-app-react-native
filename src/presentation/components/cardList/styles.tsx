@@ -42,3 +42,13 @@ export const List = styled.FlatList.attrs({
   ItemSeparatorComponent: ItemSeparator,
   style: { flex: 1 },
 })`` as unknown as typeof FlatList;
+
+/** Square placeholder matching ListCard height while the next page loads. */
+export const LoadingMoreSkeleton = styled.View`
+  width: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
+  height: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
+  margin-top: ${({ theme }: ThemeProps) => theme.tokens.listGap}px;
+  border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
+  background-color: ${({ theme }: ThemeProps) =>
+    theme.colors.appColors.surfaceSecondary};
+`;

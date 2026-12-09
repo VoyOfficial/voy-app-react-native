@@ -225,6 +225,25 @@ describe('Components: CardList', () => {
     expect(onEndReached).not.toHaveBeenCalled();
     jest.useRealTimers();
   });
+
+  test('should show square skeleton footer while loading more', () => {
+    const {
+      sut: { getByTestId, queryByTestId },
+    } = makeSut('', true, '', { loadingMore: true });
+
+    const skeleton = getByTestId('list_loading_more_id');
+    expect(skeleton).toBeTruthy();
+    expect(skeleton.props.accessibilityRole).toEqual('progressbar');
+    expect(queryByTestId('list_loading_more_id')).toBeTruthy();
+  });
+
+  test('should hide skeleton footer when not loading more', () => {
+    const {
+      sut: { queryByTestId },
+    } = makeSut('', true, '', { loadingMore: false });
+
+    expect(queryByTestId('list_loading_more_id')).toBeNull();
+  });
 });
 
 const makeSut = (
