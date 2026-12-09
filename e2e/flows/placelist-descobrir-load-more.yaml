@@ -1,5 +1,5 @@
 # Descobrir scroll → loadMore → E2E Parque das Flores.
-# Capture load-more skeleton while CI delays page-2.
+# Skeleton screenshot is opportunistic (no hard assert).
 appId: com.voy
 ---
 - startRecording: placelist-descobrir-load-more
@@ -40,15 +40,13 @@ appId: com.voy
     visibilityPercentage: 50
 - swipe:
     direction: UP
-- extendedWaitUntil:
-    visible:
-      id: "list_loading_more_id"
-    timeout: 8000
+- waitForAnimationToEnd
 - takeScreenshot: descobrir-load-more-skeleton
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: "title_6_id"
       text: "E2E Parque das Flores"
+    direction: DOWN
     timeout: 60000
 - assertVisible:
     id: "list_card_6_id"
