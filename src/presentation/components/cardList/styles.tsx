@@ -43,9 +43,10 @@ export const List = styled.FlatList.attrs({
   style: { flex: 1 },
 })`` as unknown as typeof FlatList;
 
-/** Square placeholder matching ListCard height while the next page loads. */
+/** Full-width placeholder matching ListCard size while the next page loads. */
 export const SkeletonFrame = styled(Animated.View)`
-  width: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
+  align-self: stretch;
+  width: 100%;
   height: ${({ theme }: ThemeProps) => theme.tokens.cardHeight}px;
   margin-top: ${({ theme }: ThemeProps) => theme.tokens.listGap}px;
   border-radius: ${({ theme }: ThemeProps) => theme.radii.card}px;
@@ -59,7 +60,7 @@ export const SkeletonShine = styled(Animated.View)`
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 42%;
+  width: 35%;
   background-color: ${({ theme }: ThemeProps) =>
     theme.colors.themeColors.primary.contrast};
   opacity: 0.45;

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, LayoutChangeEvent, View } from 'react-native';
 import { useTheme } from 'styled-components/native';
 import { SkeletonFrame, SkeletonShine } from './styles';
 
@@ -13,15 +13,15 @@ type Props = {
 };
 
 /**
- * Square load-more footer. Outer View keeps a stable Maestro/testID host;
- * pulse + shine run on Animated children only (opacity on the host hid the
- * node from Android accessibility during E2E).
+ * Full-width load-more footer matching ListCard size. Outer View keeps a
+ * stable Maestro/testID host; pulse + shine run on Animated children only
+ * (opacity on the host hid the node from Android accessibility during E2E).
  */
 const LoadingMoreSkeleton = ({ testID }: Props) => {
   const theme = useTheme();
   const pulse = useRef(new Animated.Value(PULSE_MIN)).current;
   const shine = useRef(new Animated.Value(0)).current;
-  const cardSize = theme.tokens.cardHeight;
+  const [frameWidth, setFrameWidth] = useState(theme.tokens.cardHeight);
 
   useEffect(() => {
     // Jest fake timers can leave RAF undefined; keep a static skeleton then.
@@ -64,9 +64,16 @@ const LoadingMoreSkeleton = ({ testID }: Props) => {
     };
   }, [pulse, shine]);
 
+  const onFrameLayout = (event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    if (nextWidth > 0 && nextWidth !== frameWidth) {
+      setFrameWidth(nextWidth);
+    }
+  };
+
   const shineTranslateX = shine.interpolate({
     inputRange: [0, 1],
-    outputRange: [-cardSize, cardSize],
+    outputRange: [-frameWidth, frameWidth],
   });
 
   return (
@@ -77,7 +84,7 @@ const LoadingMoreSkeleton = ({ testID }: Props) => {
       accessibilityLabel="Carregando mais lugares"
       importantForAccessibility="yes"
     >
-      <SkeletonFrame style={{ opacity: pulse }}>
+      <SkeletonFrame style={{ opacity: pulse }} onLayout={onFrameLayout}>
         <SkeletonShine
           style={{
             transform: [{ translateX: shineTranslateX }],

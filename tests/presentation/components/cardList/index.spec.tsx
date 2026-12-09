@@ -230,7 +230,7 @@ describe('Components: CardList', () => {
     jest.useRealTimers();
   });
 
-  test('should show square skeleton footer while loading more', () => {
+  test('should show full-width skeleton footer while loading more', () => {
     const {
       sut: { getByTestId, queryByTestId },
     } = makeSut('', true, '', { loadingMore: true });
