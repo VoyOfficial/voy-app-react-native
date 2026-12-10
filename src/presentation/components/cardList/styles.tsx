@@ -12,8 +12,7 @@ type FillViewportProps = {
 };
 
 export const Container = styled.View<FillViewportProps>`
-  ${({ fillViewport }: FillViewportProps) =>
-    fillViewport ? 'flex: 1;' : ''}
+  ${({ fillViewport }: FillViewportProps) => (fillViewport ? 'flex: 1;' : '')}
 `;
 
 export const HeaderWrapper = styled.View<HeaderWrapperProps>`

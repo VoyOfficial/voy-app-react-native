@@ -15,11 +15,11 @@ import {
 import { AnalyticsTracker } from '~/domain/analytics';
 import { Ordination } from '~/domain/enums';
 import { Coordinates, LocationService } from '~/domain/protocols';
-import { useSearch } from '~/presentation/search';
-import FilterModel from '~/presentation/search/model/Filter';
+import { useSearch } from '../../src/presentation/search';
+import FilterModel from '../../src/presentation/search/model/Filter';
 import usePlaceList, {
   Origin,
-} from '~/presentation/placeList/usePlaceList';
+} from '../../src/presentation/placeList/usePlaceList';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 const { createServer, BASE } = require('../../e2e/mock/server.js');
@@ -27,7 +27,7 @@ const fixtures = require('../../e2e/mock/fixtures.js');
 /* eslint-enable @typescript-eslint/no-var-requires */
 
 const analyticsStub: AnalyticsTracker = {
-  trackEvent: () => undefined,
+  trackEvent: async () => true,
 };
 
 const locationServiceStub: LocationService = {

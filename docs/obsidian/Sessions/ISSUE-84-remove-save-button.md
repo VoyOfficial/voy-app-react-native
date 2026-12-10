@@ -41,7 +41,7 @@ MVP sem a acao de Salvar. O botao estava nos cards de lugar e de recomendacao. A
 ## Validacao
 
 - 414 testes unitarios passaram. `yarn test` ainda sai 1 pelo threshold global de branches (83.44% vs 90%), ja abaixo por barrels e helpers fora desta mudanca.
-- `yarn lint:check` ficou sem erros depois de formatar arquivos que ja falhavam no develop.
+- `yarn lint:check` ficou sem erros depois de formatar arquivos que ja falhavam no develop e de ajustar tipos pre-existentes nesses testes (URLSearchParams, aliases e closures).
 - `yarn typecheck` segue com erros pre-existentes; nenhum arquivo desta mudanca aparece.
 - `yarn test:integration` falhou com 401 porque `API_ACCESS_TOKEN` nao esta neste ambiente.
 

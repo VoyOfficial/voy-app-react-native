@@ -24,18 +24,23 @@ describe('Data: buildUrlWithQuery', () => {
   });
 
   test('does not call URLSearchParams.set (Hermes / RN 0.69 gap)', () => {
-    const Original = global.URLSearchParams;
+    const Original = (
+      global as typeof globalThis & { URLSearchParams: typeof URLSearchParams }
+    ).URLSearchParams;
     let setCalled = false;
 
     class HermesLikeURLSearchParams extends Original {
       set(name: string, value: string): void {
+        void name;
+        void value;
         setCalled = true;
         throw new Error('URLSearchParams.set is not implemented');
       }
     }
 
-    // @ts-expect-error test double for RN Hermes
-    global.URLSearchParams = HermesLikeURLSearchParams;
+    (
+      global as typeof globalThis & { URLSearchParams: typeof URLSearchParams }
+    ).URLSearchParams = HermesLikeURLSearchParams;
 
     try {
       expect(() =>
@@ -48,7 +53,11 @@ describe('Data: buildUrlWithQuery', () => {
       ).not.toThrow();
       expect(setCalled).toBe(false);
     } finally {
-      global.URLSearchParams = Original;
+      (
+        global as typeof globalThis & {
+          URLSearchParams: typeof URLSearchParams;
+        }
+      ).URLSearchParams = Original;
     }
   });
 });
