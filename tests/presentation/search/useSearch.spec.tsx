@@ -1,10 +1,10 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 import { SearchPlaces } from '~/domain/useCases';
 import { PaginatedResult, SearchPlaceModel } from '~/domain/models';
 import { FilterParam, Location } from '~/domain/params';
 import { Filter, Ordination } from '~/domain/enums';
 import { Coordinates, LocationService } from '~/domain/protocols';
-import { Place } from '../../../src/presentation/components/cardList';
+import { renderHookWithQueryClient as renderHook } from '../helpers/queryClientWrapper';
 import placeListFactory from '../helpers/placeListFactory';
 import FilterModel from '../../../src/presentation/search/model/Filter';
 import { useSearch } from '../../../src/presentation/search';
@@ -368,8 +368,9 @@ describe('Presentation: useSearch', () => {
       isSaved: true,
     }));
     const searchPlaces = new SearchPlacesFake();
-    let resolveLoadMore: ((value: PaginatedResult<SearchPlaceModel>) => void)
-      | null = null;
+    const loadMoreResolver: {
+      current: ((value: PaginatedResult<SearchPlaceModel>) => void) | null;
+    } = { current: null };
 
     searchPlaces.search = async (
       place,
@@ -385,7 +386,7 @@ describe('Presentation: useSearch', () => {
 
       if (nextPageToken) {
         return new Promise((resolve) => {
-          resolveLoadMore = resolve;
+          loadMoreResolver.current = resolve;
         });
       }
 
@@ -410,10 +411,12 @@ describe('Presentation: useSearch', () => {
       expect(result.current.placeList).toHaveLength(3);
     });
 
-    resolveLoadMore?.({
-      items: placeListFactory(2).map((item) => ({ ...item, isSaved: true })),
-      nextPageToken: 'stale-token',
-    });
+    if (loadMoreResolver.current) {
+      loadMoreResolver.current({
+        items: placeListFactory(2).map((item) => ({ ...item, isSaved: true })),
+        nextPageToken: 'stale-token',
+      });
+    }
     await loadMorePromise;
 
     await waitFor(() => {
@@ -492,15 +495,17 @@ describe('Presentation: useSearch', () => {
       isSaved: true,
     }));
 
-    let resolveStaleGeo: ((coords: Coordinates) => void) | null = null;
+    const staleGeo: {
+      resolve: ((coords: Coordinates) => void) | null;
+    } = { resolve: null };
     let geoCalls = 0;
     class RacingLocation implements LocationService {
       requestPermission = async () => true;
       getCurrentPosition = async () => {
         geoCalls += 1;
         if (geoCalls === 1) {
-          return new Promise((resolve) => {
-            resolveStaleGeo = resolve;
+          return new Promise<Coordinates>((resolve) => {
+            staleGeo.resolve = resolve;
           });
         }
         return { latitude: -30, longitude: -40 };
@@ -509,7 +514,12 @@ describe('Presentation: useSearch', () => {
 
     const loadMoreLocations: Location[] = [];
     const searchPlaces = new SearchPlacesFake();
-    searchPlaces.search = async (place, filterParam, location, nextPageToken) => {
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
       searchPlaces.place = place;
       searchPlaces.filterParam = filterParam;
       searchPlaces.location = location;
@@ -547,7 +557,9 @@ describe('Presentation: useSearch', () => {
       expect(loadMoreLocations).toEqual([{ lat: '-30', long: '-40' }]);
     });
 
-    resolveStaleGeo?.({ latitude: -10, longitude: -20 });
+    if (staleGeo.resolve) {
+      staleGeo.resolve({ latitude: -10, longitude: -20 });
+    }
     await staleSearch;
 
     expect(loadMoreLocations).toEqual([{ lat: '-30', long: '-40' }]);
@@ -664,5 +676,86 @@ describe('Presentation: useSearch', () => {
 
     expect(searchPlaces.place).toEqual('');
     expect(searchPlaces.filterParam).toBeUndefined();
+  });
+
+  test('should not request another page before a search is submitted', async () => {
+    const searchPlaces = new SearchPlacesFake();
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.loadMore();
+
+    expect(searchPlaces.callCount).toBe(0);
+    expect(result.current.placeList).toEqual([]);
+  });
+
+  test('should ignore a slow search that finishes after a newer one', async () => {
+    const slowPage = placeListFactory(5).map((item) => ({
+      ...item,
+      isSaved: true,
+      title: 'Slow',
+    }));
+    const fastPage = placeListFactory(3).map((item) => ({
+      ...item,
+      isSaved: true,
+      title: 'Fast',
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    let resolveSlow:
+      | ((value: PaginatedResult<SearchPlaceModel>) => void)
+      | undefined;
+
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
+      searchPlaces.place = place;
+      searchPlaces.filterParam = filterParam;
+      searchPlaces.location = location;
+      searchPlaces.nextPageToken = nextPageToken;
+      searchPlaces.callCount += 1;
+      if (place === 'Slow') {
+        return new Promise((resolve) => {
+          resolveSlow = resolve;
+        });
+      }
+      return { items: fastPage };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+    const slowSearch = result.current.searchTo('Slow');
+
+    await waitFor(() => {
+      expect(searchPlaces.place).toEqual('Slow');
+    });
+
+    await result.current.searchTo('Fast');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(3);
+    });
+
+    if (resolveSlow) {
+      resolveSlow({ items: slowPage, nextPageToken: 'stale' });
+    }
+    await slowSearch;
+
+    expect(result.current.placeList.map((place) => place.title)).toEqual([
+      'Fast',
+      'Fast',
+      'Fast',
+    ]);
+  });
+
+  test('should clear the list when the search service fails', async () => {
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.search = async () => {
+      throw new Error('search down');
+    };
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('Malbec');
+
+    expect(result.current.placeList).toEqual([]);
   });
 });

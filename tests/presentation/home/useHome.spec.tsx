@@ -1,6 +1,7 @@
 import { Place } from 'src/presentation/components/cardList';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 import { RecommendationModel } from '~/domain/models';
+import { renderHookWithQueryClient as renderHook } from '../helpers/queryClientWrapper';
 import useHome from '../../../src/presentation/home/useHome';
 import { LocationServiceSpy } from '../helpers/locationServiceSpy';
 import { ListRecommendationsSpy } from '../helpers/listRecommendationsSpy';
@@ -164,6 +165,58 @@ describe('Presentation: useHome', () => {
 
       expect(ListPlacesSpy.listCalled).toBeGreaterThanOrEqual(2);
       expect(ListRecommendationsSpy.listCalled).toBeGreaterThanOrEqual(2);
+    });
+
+    test('should show an empty place list when ListPlaces fails', async () => {
+      const listPlaces = new ListPlacesSpy(placeListFactory(5));
+      listPlaces.list = jest.fn().mockRejectedValue(new Error('places down'));
+      const {
+        sut: { result },
+      } = makeSut({ listPlaces });
+
+      await waitFor(() => {
+        expect(result.current.finding).toBe(false);
+      });
+
+      expect(result.current.placeList).toEqual([]);
+      expect(result.current.recommendations.length).toBeGreaterThan(0);
+      expect(result.current.error).toBe(false);
+    });
+
+    test('should clear both lists when a retry fails', async () => {
+      const listPlaces = new ListPlacesSpy(placeListFactory(5));
+      const listRecommendations = new ListRecommendationsSpy([
+        recommendationModelFactory(),
+      ]);
+      const originalPlaces = listPlaces.list.bind(listPlaces);
+      const originalRecommendations =
+        listRecommendations.list.bind(listRecommendations);
+      let placeCalls = 0;
+      listPlaces.list = jest.fn(async (...args) => {
+        placeCalls += 1;
+        if (placeCalls > 1) {
+          throw new Error('retry failed');
+        }
+        return originalPlaces(...args);
+      });
+      listRecommendations.list = jest.fn((...args) =>
+        originalRecommendations(...args),
+      );
+
+      const {
+        sut: { result },
+      } = makeSut({ listPlaces, listRecommendations });
+
+      await waitFor(() => {
+        expect(result.current.placeList.length).toBeGreaterThan(0);
+      });
+
+      await result.current.tryGetListAgain();
+
+      await waitFor(() => {
+        expect(result.current.placeList).toEqual([]);
+        expect(result.current.recommendations).toEqual([]);
+      });
     });
   });
 

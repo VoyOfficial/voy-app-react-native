@@ -8,6 +8,7 @@ import {
   buildUrlWithQuery,
   mapApiNearbyPlaceToPlaceModel,
   mapNearbyPlacesResponse,
+  throwIfSearchChanged,
 } from '../helpers';
 import { HttpGetClient, HttpStatusCode } from '../http';
 
@@ -29,6 +30,8 @@ export default class RemoteListPlaces implements ListPlaces {
         nextPageToken,
       }),
     });
+
+    throwIfSearchChanged(httpResponse.statusCode, httpResponse.body);
 
     switch (httpResponse.statusCode) {
       case HttpStatusCode.ok: {

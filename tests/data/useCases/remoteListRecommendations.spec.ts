@@ -1,5 +1,9 @@
 import { HttpStatusCode } from '~/data/http';
-import { NoPermissionError, UnexpectedError } from '~/data/errors';
+import {
+  NoPermissionError,
+  SearchChangedError,
+  UnexpectedError,
+} from '~/data/errors';
 import { RemoteListRecommendations } from '~/data/useCases';
 import { HttpClientSpy } from '../http/httpClientSpy';
 import { makeUrl } from '../helpers/testFactories';
@@ -91,6 +95,18 @@ describe('Data: ListRecommendations', () => {
     const promise = sut.list(location);
 
     await expect(promise).rejects.toThrow(new UnexpectedError());
+  });
+
+  test('should throw SearchChangedError when a page token is reused for another search', async () => {
+    const { sut, httpClient } = makeSut();
+    httpClient.response = {
+      statusCode: HttpStatusCode.badRequest,
+      body: { message: 'search changed' },
+    };
+
+    const promise = sut.list(location, 'stale-token');
+
+    await expect(promise).rejects.toThrow(SearchChangedError);
   });
 
   test('should return an empty list if HttpGetClient returns no content', async () => {

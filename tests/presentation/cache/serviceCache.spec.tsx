@@ -1,0 +1,321 @@
+import { waitFor } from '@testing-library/react-native';
+import { SearchChangedError } from '~/data/errors';
+import { GetPlaceDetails } from '~/domain/useCases';
+import { PlaceDetailsModel } from '~/domain/models';
+import {
+  DETAILS_STALE_TIME_MS,
+  LIST_STALE_TIME_MS,
+  QUERY_GC_TIME_MS,
+  createAppQueryClient,
+  flattenServicePages,
+  invalidateAfterSavedPlaceChange,
+  scheduleQueryNotification,
+  useSavedPlaceMutation,
+} from '../../../src/presentation/cache';
+import usePlaceList, {
+  Origin,
+} from '../../../src/presentation/placeList/usePlaceList';
+import { usePlaceDetails } from '../../../src/presentation/placeDetails';
+import { useSearch } from '../../../src/presentation/search';
+import placeListFactory from '../helpers/placeListFactory';
+import { ListPlacesSpy } from '../helpers/listPlacesSpy';
+import { ListRecommendationsSpy } from '../helpers/listRecommendationsSpy';
+import { LocationServiceSpy } from '../helpers/locationServiceSpy';
+import {
+  createTestQueryClient,
+  renderHookWithClient,
+  renderHookWithQueryClient,
+} from '../helpers/queryClientWrapper';
+
+class DetailsSpy implements GetPlaceDetails {
+  getCalled = 0;
+  readonly placeDetails: PlaceDetailsModel = {
+    title: 'Cafe',
+    amountOfReviews: '4',
+    businessHoursSummary: {
+      sunday: { start: '08:00', end: '12:00' },
+      monday: { start: '08:00', end: '12:00' },
+      tuesday: { start: '08:00', end: '12:00' },
+      wednesday: { start: '08:00', end: '12:00' },
+      thursday: { start: '08:00', end: '12:00' },
+      friday: { start: '08:00', end: '12:00' },
+      saturday: { start: '08:00', end: '12:00' },
+    },
+    contact: '1',
+    description: 'A cafe',
+    distance: '10',
+    fullLocation: 'Rua 1',
+    location: 'Centro',
+    photoOfReviewProfiles: [],
+    gallerySummaryImages: ['https://example.com/a.jpg'],
+    rating: '5',
+  };
+
+  get = async (): Promise<PlaceDetailsModel> => {
+    this.getCalled += 1;
+    return this.placeDetails;
+  };
+}
+
+describe('Presentation: service cache', () => {
+  test('should keep list results fresh for 5 minutes and details for 10, then collect them after 30', () => {
+    expect(LIST_STALE_TIME_MS).toBe(5 * 60 * 1000);
+    expect(DETAILS_STALE_TIME_MS).toBe(10 * 60 * 1000);
+    expect(QUERY_GC_TIME_MS).toBe(30 * 60 * 1000);
+
+    const queryClient = createAppQueryClient();
+    expect(queryClient.getDefaultOptions().queries?.staleTime).toBe(
+      LIST_STALE_TIME_MS,
+    );
+    expect(queryClient.getDefaultOptions().queries?.gcTime).toBe(
+      QUERY_GC_TIME_MS,
+    );
+  });
+
+  test('should not call ListPlaces again when the same list is opened within staleTime', async () => {
+    const queryClient = createTestQueryClient();
+    const listPlaces = new ListPlacesSpy(placeListFactory(5));
+    const props = {
+      navigate: jest.fn(),
+      origin: Origin.Places,
+      listPlaces,
+      listRecommendations: new ListRecommendationsSpy(),
+      locationService: new LocationServiceSpy(),
+    };
+
+    const first = renderHookWithClient(() => usePlaceList(props), queryClient);
+    await waitFor(() => {
+      expect(first.result.current.list).toHaveLength(5);
+    });
+    expect(listPlaces.listCalled).toBe(1);
+    first.unmount();
+
+    const second = renderHookWithClient(() => usePlaceList(props), queryClient);
+    await waitFor(() => {
+      expect(second.result.current.list).toHaveLength(5);
+    });
+
+    expect(listPlaces.listCalled).toBe(1);
+  });
+
+  test('should refetch the list after a place is saved', async () => {
+    const listPlaces = new ListPlacesSpy(placeListFactory(5));
+    const save = jest.fn().mockResolvedValue(undefined);
+    const { result } = renderHookWithQueryClient(() => {
+      const list = usePlaceList({
+        navigate: jest.fn(),
+        origin: Origin.Places,
+        listPlaces,
+        listRecommendations: new ListRecommendationsSpy(),
+        locationService: new LocationServiceSpy(),
+      });
+      const mutation = useSavedPlaceMutation(save);
+      return { list, mutation };
+    });
+
+    await waitFor(() => {
+      expect(result.current.list.list).toHaveLength(5);
+    });
+
+    await result.current.mutation.mutateAsync({ placeId: 'place-1' });
+
+    expect(save).toHaveBeenCalledWith({ placeId: 'place-1' });
+    await waitFor(() => {
+      expect(listPlaces.listCalled).toBe(2);
+    });
+  });
+
+  test('should refetch place details after a place is removed from saved', async () => {
+    const getPlaceDetails = new DetailsSpy();
+    const remove = jest.fn().mockResolvedValue(undefined);
+    const { result } = renderHookWithQueryClient(() => {
+      const details = usePlaceDetails({
+        id: 'place-9',
+        getPlaceDetails,
+      });
+      const mutation = useSavedPlaceMutation(remove);
+      return { details, mutation };
+    });
+
+    await waitFor(() => {
+      expect(result.current.details.title).toBe(
+        getPlaceDetails.placeDetails.title,
+      );
+    });
+    expect(getPlaceDetails.getCalled).toBe(1);
+
+    await result.current.mutation.mutateAsync({ placeId: 'place-9' });
+
+    await waitFor(() => {
+      expect(getPlaceDetails.getCalled).toBe(2);
+    });
+    expect(remove).toHaveBeenCalledWith({ placeId: 'place-9' });
+  });
+
+  test('should request the next page with nextPageToken and keep that page cached', async () => {
+    const queryClient = createTestQueryClient();
+    const firstPage = placeListFactory(5);
+    const secondPage = placeListFactory(2);
+    const listPlaces = new ListPlacesSpy(firstPage);
+    const tokens: Array<string | undefined> = [];
+    listPlaces.list = jest.fn(async (_location, nextPageToken?: string) => {
+      tokens.push(nextPageToken);
+      listPlaces.listCalled += 1;
+      if (nextPageToken) {
+        return { items: secondPage };
+      }
+      return { items: firstPage, nextPageToken: 'places-2' };
+    });
+    const props = {
+      navigate: jest.fn(),
+      origin: Origin.Places,
+      listPlaces,
+      listRecommendations: new ListRecommendationsSpy(),
+      locationService: new LocationServiceSpy(),
+    };
+
+    const first = renderHookWithClient(() => usePlaceList(props), queryClient);
+    await waitFor(() => {
+      expect(first.result.current.list).toHaveLength(5);
+    });
+
+    await first.result.current.loadMore();
+
+    await waitFor(() => {
+      expect(first.result.current.list).toHaveLength(7);
+    });
+    expect(tokens).toEqual([undefined, 'places-2']);
+    first.unmount();
+
+    const second = renderHookWithClient(() => usePlaceList(props), queryClient);
+    await waitFor(() => {
+      expect(second.result.current.list).toHaveLength(7);
+    });
+
+    expect(tokens).toEqual([undefined, 'places-2']);
+  });
+
+  test('should restart from page 1 when the next page reports that the search changed', async () => {
+    const firstPage = placeListFactory(5);
+    const refreshed = placeListFactory(5).map((place, index) => ({
+      ...place,
+      id: `fresh-${index}`,
+    }));
+    const listPlaces = new ListPlacesSpy(firstPage);
+    const tokens: Array<string | undefined> = [];
+    listPlaces.list = jest.fn(async (_location, nextPageToken?: string) => {
+      tokens.push(nextPageToken);
+      listPlaces.listCalled += 1;
+      if (nextPageToken) {
+        throw new SearchChangedError();
+      }
+      if (listPlaces.listCalled > 1) {
+        return { items: refreshed };
+      }
+      return { items: firstPage, nextPageToken: 'stale-token' };
+    });
+
+    const { result } = renderHookWithQueryClient(() =>
+      usePlaceList({
+        navigate: jest.fn(),
+        origin: Origin.Places,
+        listPlaces,
+        listRecommendations: new ListRecommendationsSpy(),
+        locationService: new LocationServiceSpy(),
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.list).toHaveLength(5);
+    });
+
+    await result.current.loadMore();
+
+    await waitFor(() => {
+      expect(result.current.list[0].id).toBe('fresh-0');
+    });
+    expect(tokens).toEqual([undefined, 'stale-token', undefined]);
+    expect(result.current.loadingMore).toBe(false);
+  });
+
+  test('should reuse a search that is still fresh', async () => {
+    const queryClient = createTestQueryClient();
+    let calls = 0;
+    const searchPlaces = {
+      search: jest.fn(async () => {
+        calls += 1;
+        return {
+          items: placeListFactory(5).map((place) => ({
+            ...place,
+            isSaved: false,
+          })),
+        };
+      }),
+    };
+    const props = {
+      searchPlaces,
+      locationService: new LocationServiceSpy(),
+      filterModel: {
+        toFilterParam: () => ({ ordination: 'most-rated', types: [] }),
+      },
+      goBack: jest.fn(),
+      navigate: jest.fn(),
+    };
+
+    const first = renderHookWithClient(
+      () => useSearch(props as never),
+      queryClient,
+    );
+    await first.result.current.searchTo('cafe');
+    await waitFor(() => {
+      expect(first.result.current.placeList).toHaveLength(5);
+    });
+    expect(calls).toBe(1);
+
+    await first.result.current.searchTo('cafe');
+    expect(calls).toBe(1);
+  });
+
+  test('should invalidate every place detail when the saved place id is omitted', async () => {
+    const getPlaceDetails = new DetailsSpy();
+    const queryClient = createTestQueryClient();
+    const { result } = renderHookWithClient(
+      () =>
+        usePlaceDetails({
+          id: 'place-9',
+          getPlaceDetails,
+        }),
+      queryClient,
+    );
+
+    await waitFor(() => {
+      expect(result.current.title).toBe('Cafe');
+    });
+
+    await invalidateAfterSavedPlaceChange(queryClient);
+
+    await waitFor(() => {
+      expect(getPlaceDetails.getCalled).toBe(2);
+    });
+  });
+
+  test('should flatten a missing page cache to an empty list', () => {
+    expect(flattenServicePages()).toEqual([]);
+  });
+
+  test('should schedule notifications on a timeout when queueMicrotask is unavailable', () => {
+    jest.useFakeTimers();
+    const original = global.queueMicrotask;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    delete (global as any).queueMicrotask;
+    const notify = jest.fn();
+
+    scheduleQueryNotification(notify);
+    expect(notify).not.toHaveBeenCalled();
+    jest.runOnlyPendingTimers();
+    expect(notify).toHaveBeenCalledTimes(1);
+
+    global.queueMicrotask = original;
+    jest.useRealTimers();
+  });
+});

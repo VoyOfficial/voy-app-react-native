@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
+import { LIST_STALE_TIME_MS, placeQueryKeys } from '../cache';
 import { RecommendationProps } from '../recommendation/components/listRecommendation';
 import { Place } from '../components/cardList';
 
@@ -25,32 +27,64 @@ type Props = {
   locationService: LocationService;
 };
 
+type UserLocation = { lat: string; long: string };
+
+const emptyLocation: UserLocation = { lat: '', long: '' };
+
+function itemsOrEmpty<T>(
+  data: T[] | undefined,
+  isError: boolean,
+  isFetching: boolean,
+): T[] {
+  if (isError && !isFetching) {
+    return [];
+  }
+
+  return data ?? [];
+}
+
 const useHome = ({
   navigate,
   listRecommendations,
   listPlaces,
   locationService,
 }: Props): HomeViewModel => {
-  const [recommendations, setRecommendations] = useState<
-    Array<RecommendationProps>
-  >([]);
-  const [placeList, setPlaceList] = useState<Array<Place>>([]);
-  const [finding, setFinding] = useState(true);
+  const queryClient = useQueryClient();
   const [locationError, setLocationError] = useState(false);
-  const [userLocation, setUserLocation] = useState<{
-    lat: string;
-    long: string;
-  } | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
 
   useEffect(() => {
     getUserLocation();
   }, []);
 
-  useEffect(() => {
-    if (userLocation) {
-      getLists();
-    }
-  }, [userLocation]);
+  const placesQuery = useQuery({
+    queryKey: userLocation
+      ? placeQueryKeys.homePlaces(userLocation)
+      : placeQueryKeys.homePlacesIdle(),
+    enabled: userLocation !== null,
+    staleTime: LIST_STALE_TIME_MS,
+    retry: false,
+    queryFn: async () => {
+      const response = await listPlaces.list(userLocation as UserLocation);
+      return response.items;
+    },
+  });
+
+  const recommendationsQuery = useQuery({
+    queryKey: userLocation
+      ? placeQueryKeys.homeRecommendations(userLocation)
+      : placeQueryKeys.homeRecommendationsIdle(),
+    enabled: userLocation !== null,
+    staleTime: LIST_STALE_TIME_MS,
+    retry: false,
+    queryFn: async () => {
+      const response = await listRecommendations.list(
+        userLocation as UserLocation,
+      );
+      return response.items;
+    },
+  });
 
   const getUserLocation = async () => {
     try {
@@ -62,21 +96,25 @@ const useHome = ({
       setLocationError(false);
     } catch (error) {
       setLocationError(true);
-      setUserLocation({
-        lat: '',
-        long: '',
-      });
+      setUserLocation(emptyLocation);
     }
   };
 
-  const getLists = async () => {
-    if (!userLocation) return;
+  const placeList = itemsOrEmpty(
+    placesQuery.data,
+    placesQuery.isError,
+    placesQuery.isFetching,
+  );
+  const recommendations = itemsOrEmpty(
+    recommendationsQuery.data,
+    recommendationsQuery.isError,
+    recommendationsQuery.isFetching,
+  );
 
-    setFinding(true);
-    await getRecommendations();
-    await getPlaces();
-    setFinding(false);
-  };
+  const listsInFlight =
+    userLocation !== null &&
+    (placesQuery.isFetching || recommendationsQuery.isFetching);
+  const finding = userLocation === null || listsInFlight || retrying;
 
   const onSeeAll = (by: string) => {
     navigate('PlaceList', { by });
@@ -84,28 +122,6 @@ const useHome = ({
 
   const favorite = () => {
     navigate('');
-  };
-
-  const getRecommendations = async () => {
-    if (!userLocation) return;
-
-    try {
-      const response = await listRecommendations.list(userLocation);
-      setRecommendations(response.items);
-    } catch (error) {
-      setRecommendations([]);
-    }
-  };
-
-  const getPlaces = async () => {
-    if (!userLocation) return;
-
-    try {
-      const response = await listPlaces.list(userLocation);
-      setPlaceList(response.items);
-    } catch (error) {
-      setPlaceList([]);
-    }
   };
 
   const showMoreDetails = (place: Place | RecommendationProps) => {
@@ -124,11 +140,30 @@ const useHome = ({
   }, [locationError, finding, placeList, recommendations]);
 
   const tryGetListAgain = async () => {
-    if (locationError) {
+    if (locationError || !userLocation) {
       await getUserLocation();
       return;
     }
-    await getLists();
+
+    const location = userLocation;
+    const recommendationsKey = placeQueryKeys.homeRecommendations(location);
+    const placesKey = placeQueryKeys.homePlaces(location);
+    const recommendationsPending = listRecommendations.list(location);
+    const placesPending = listPlaces.list(location);
+    setRetrying(true);
+    try {
+      const [recommendationsResult, placesResult] = await Promise.all([
+        recommendationsPending,
+        placesPending,
+      ]);
+      queryClient.setQueryData(recommendationsKey, recommendationsResult.items);
+      queryClient.setQueryData(placesKey, placesResult.items);
+    } catch {
+      queryClient.setQueryData(recommendationsKey, []);
+      queryClient.setQueryData(placesKey, []);
+    } finally {
+      setRetrying(false);
+    }
   };
 
   return {

@@ -8,6 +8,7 @@ import {
   buildUrlWithQuery,
   mapApiNearbyPlaceToRecommendationModel,
   mapNearbyPlacesResponse,
+  throwIfSearchChanged,
 } from '../helpers';
 import { NoPermissionError, UnexpectedError } from '../errors';
 
@@ -29,6 +30,8 @@ export default class RemoteListRecommendations implements ListRecommendations {
         nextPageToken,
       }),
     });
+
+    throwIfSearchChanged(statusCode, body);
 
     switch (statusCode) {
       case HttpStatusCode.ok: {

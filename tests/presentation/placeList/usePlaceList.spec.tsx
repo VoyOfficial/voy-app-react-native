@@ -1,4 +1,6 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
+import { Coordinates } from '~/domain/protocols';
+import { renderHookWithQueryClient as renderHook } from '../helpers/queryClientWrapper';
 import usePlaceList, {
   Origin,
 } from '../../../src/presentation/placeList/usePlaceList';
@@ -318,6 +320,31 @@ describe('Presentation: usePlaceList', () => {
     expect(navigateSpy).toHaveBeenCalledWith('PlaceDetails', {
       place: listPlacesSpy.places[0],
     });
+  });
+
+  test('should ignore a location that arrives after the screen unmounts', async () => {
+    const locationService = new LocationServiceSpy();
+    let resolvePosition: ((coordinates: Coordinates) => void) | undefined;
+    locationService.getCurrentPosition = () =>
+      new Promise((resolve) => {
+        resolvePosition = resolve;
+      });
+
+    const { unmount } = renderHook(() =>
+      usePlaceList({
+        navigate: jest.fn(),
+        origin: Origin.Places,
+        listPlaces: new ListPlacesSpy(placeListFactory(5)),
+        listRecommendations: new ListRecommendationsSpy(),
+        locationService,
+      }),
+    );
+
+    unmount();
+    if (resolvePosition) {
+      resolvePosition({ latitude: 1, longitude: 2 });
+    }
+    await Promise.resolve();
   });
 });
 

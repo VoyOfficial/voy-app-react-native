@@ -1,7 +1,8 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 import { faker } from '@faker-js/faker';
 import { GetPlaceDetails } from '~/domain/useCases';
 import { PlaceDetailsModel } from '~/domain/models';
+import { renderHookWithQueryClient as renderHook } from '../helpers/queryClientWrapper';
 import { usePlaceDetails } from '../../../src/presentation/placeDetails';
 
 jest.useFakeTimers();
@@ -243,6 +244,20 @@ describe('Presentation: usePlaceDetails', () => {
 
     await waitFor(() => {
       expect(result.current.myDistanceOfLocal).toEqual('a 12km');
+    });
+  });
+
+  test('should preserve a distance that is already written as a label', async () => {
+    const getPlaceDetails = new GetPlaceDetailsSpy();
+    getPlaceDetails.placeDetails.distance = 'a 4km';
+
+    const { result } = makeSut({
+      id: '',
+      getPlaceDetails,
+    });
+
+    await waitFor(() => {
+      expect(result.current.myDistanceOfLocal).toEqual('a 4km');
     });
   });
 

@@ -1,6 +1,10 @@
 import { HttpStatusCode } from '~/data/http';
 import { Filter, Ordination } from '~/domain/enums';
-import { NoAccessError, UnexpectedError } from '~/data/errors';
+import {
+  NoAccessError,
+  SearchChangedError,
+  UnexpectedError,
+} from '~/data/errors';
 import { RemoteSearchPlaces } from '~/data/useCases';
 import { AnalyticsTracker } from '~/domain/analytics';
 import { formatBase64Image } from '~/data/helpers';
@@ -33,14 +37,16 @@ describe('Data: RemoteSearchPlaces', () => {
   });
 
   test('should page with nextPageToken when URLSearchParams.set is unavailable (Hermes)', async () => {
-    const Original = global.URLSearchParams;
+    const globalUrl = global as typeof globalThis & {
+      URLSearchParams: typeof URLSearchParams;
+    };
+    const Original = globalUrl.URLSearchParams;
     class HermesLikeURLSearchParams extends Original {
       set(): void {
         throw new Error('URLSearchParams.set is not implemented');
       }
     }
-    // @ts-expect-error RN Hermes double
-    global.URLSearchParams = HermesLikeURLSearchParams;
+    globalUrl.URLSearchParams = HermesLikeURLSearchParams;
 
     try {
       const nextPageToken = makeNextPageToken();
@@ -54,9 +60,11 @@ describe('Data: RemoteSearchPlaces', () => {
       await expect(
         sut.search('coffee shop', filterParam, location, nextPageToken),
       ).resolves.toEqual({ items: [], nextPageToken: undefined });
-      expect(httpClient.url).toContain(`nextPageToken=${encodeURIComponent(nextPageToken)}`);
+      expect(httpClient.url).toContain(
+        `nextPageToken=${encodeURIComponent(nextPageToken)}`,
+      );
     } finally {
-      global.URLSearchParams = Original;
+      globalUrl.URLSearchParams = Original;
     }
   });
 
@@ -148,6 +156,18 @@ describe('Data: RemoteSearchPlaces', () => {
     const promise = sut.search('', filterParam, location);
 
     await expect(promise).rejects.toThrow(new UnexpectedError());
+  });
+
+  test('should throw SearchChangedError when a page token is reused for another search', async () => {
+    const { sut, httpClient } = makeSut();
+    httpClient.response = {
+      statusCode: HttpStatusCode.badRequest,
+      body: { error: 'search changed' },
+    };
+
+    const promise = sut.search('cafe', filterParam, location, 'stale-token');
+
+    await expect(promise).rejects.toThrow(SearchChangedError);
   });
 
   describe('Analytics', () => {
