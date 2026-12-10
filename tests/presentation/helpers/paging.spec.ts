@@ -42,9 +42,12 @@ describe('presentation helpers: paging', () => {
 
   test('appendShortPageIfNeeded skips when first page is full', async () => {
     const fetchNext = jest.fn();
-    const items = Array.from({ length: SHORT_PAGE_ITEM_THRESHOLD + 1 }, (_, i) => ({
-      id: String(i),
-    }));
+    const items = Array.from(
+      { length: SHORT_PAGE_ITEM_THRESHOLD + 1 },
+      (_, i) => ({
+        id: String(i),
+      }),
+    );
 
     const result = await appendShortPageIfNeeded(
       { items, nextPageToken: 'page-2' },

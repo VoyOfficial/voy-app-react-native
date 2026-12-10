@@ -75,7 +75,7 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
           showMoreDetails={() => {}}
           loadMore={async () => {}}
           loadingMore={false}
-        hasNextPage={false}
+          hasNextPage={false}
         />,
         { theme },
       );
@@ -214,7 +214,7 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
             goBack={() => {}}
             loadMore={async () => {}}
             loadingMore={false}
-        hasNextPage={false}
+            hasNextPage={false}
           />
         </Provider>,
         { theme },
