@@ -50,16 +50,13 @@ describe('Components: ListRecommendation', () => {
     expect(showMoreDetailsSpy).toHaveBeenCalledTimes(1);
   });
 
-  test('should call handleSaveLocation function when press save button of ListCard component', async () => {
-    const { sut, handleSaveLocationSpy } = makeSut({
+  test('should not show save button on recommendation cards', () => {
+    const { sut } = makeSut({
       onSeeAll: () => {},
     });
 
-    const component = sut.getByTestId('save_location_1_id');
-
-    fireEvent.press(component);
-
-    expect(handleSaveLocationSpy).toHaveBeenCalledTimes(1);
+    expect(sut.queryByTestId('save_location_1_id')).toBeNull();
+    expect(sut.queryByTestId('save_icon_id')).toBeNull();
   });
 
   const makeSut = ({ onSeeAll = () => {}, seeAllBy = '' }) => {
@@ -69,7 +66,6 @@ describe('Components: ListRecommendation', () => {
       recommendationModelFactory(),
     ];
     const showMoreDetails = jest.fn();
-    const handleSaveLocation = jest.fn();
 
     const sut = renderWithTheme(
       <ListRecommendation
@@ -77,7 +73,6 @@ describe('Components: ListRecommendation', () => {
         recommendations={recommendations}
         showMoreDetails={showMoreDetails}
         seeAllBy={seeAllBy}
-        handleSaveLocation={handleSaveLocation}
       />,
     );
 
@@ -85,7 +80,6 @@ describe('Components: ListRecommendation', () => {
       sut,
       recommendations,
       showMoreDetailsSpy: showMoreDetails,
-      handleSaveLocationSpy: handleSaveLocation,
     };
   };
 });

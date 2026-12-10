@@ -6,7 +6,6 @@ import { Wrapper } from './styles';
 
 const PlaceList = ({
   list,
-  favorite,
   showMoreDetails,
   loadMore,
   loadingMore,
@@ -21,7 +20,6 @@ const PlaceList = ({
         showSeeAllButton={false}
         seeAll={() => {}}
         placeList={list}
-        favorite={favorite}
         showMoreDetails={showMoreDetails}
         seeAllBy=""
         onEndReached={loadMore}

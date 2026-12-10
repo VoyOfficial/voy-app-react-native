@@ -32,6 +32,8 @@ describe('Data: buildUrlWithQuery', () => {
 
     class HermesLikeURLSearchParams extends Original {
       set(name: string, value: string): void {
+        void name;
+        void value;
         setCalled = true;
         throw new Error(
           `URLSearchParams.set is not implemented (${name}=${value})`,

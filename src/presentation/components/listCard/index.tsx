@@ -7,8 +7,6 @@ import {
   Container,
   ContentWrapper,
   DistanceOfLocal,
-  FavoriteButton,
-  FavoriteWrapper,
   IconWrapper,
   ImagePlace,
   LineWrapper,
@@ -27,7 +25,6 @@ type Props = {
   myDistanceOfLocal: string;
   amountOfReviews: string;
   rating: string;
-  favorite: () => void;
   showMoreDetails: (place: Place) => void;
 };
 
@@ -40,7 +37,6 @@ const ListCard = ({
   myDistanceOfLocal,
   amountOfReviews,
   rating,
-  favorite,
   showMoreDetails,
 }: Props) => {
   const theme = useTheme();
@@ -111,21 +107,6 @@ const ListCard = ({
           </LineWrapper>
         </ContentWrapper>
       </PlaceButtonWithContent>
-      <FavoriteWrapper>
-        <FavoriteButton
-          testID={`save_button_${index}_id`}
-          accessibilityRole="button"
-          accessibilityLabel={`Salvar ${title}`}
-          onPress={favorite}
-        >
-          <Icon
-            name="save"
-            testID="save_icon_id"
-            size={19}
-            color={theme.colors.themeColors.icon.muted}
-          />
-        </FavoriteButton>
-      </FavoriteWrapper>
     </Container>
   );
 };

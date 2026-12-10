@@ -25,7 +25,6 @@ describe('Presentation: Home', () => {
       onSeeAll,
       showMoreDetails,
       seeAllBy: Origin.Recommendations,
-      handleSaveLocation: expect.anything(),
     });
   });
 
@@ -33,7 +32,6 @@ describe('Presentation: Home', () => {
     const {
       sut: { UNSAFE_getByType },
       placeList,
-      favorite,
       onSeeAll,
       showMoreDetails,
     } = makeSut({});
@@ -43,7 +41,6 @@ describe('Presentation: Home', () => {
     expect(cardList.props).toEqual({
       placeList,
       seeAll: onSeeAll,
-      favorite,
       title: 'Descobrir',
       showMoreDetails,
       showSeeAllButton: true,
@@ -157,7 +154,6 @@ const makeSut = ({
 }: SutProps) => {
   const search = jest.fn();
   const onSeeAll = () => {};
-  const favorite = () => {};
   const showMoreDetails = () => {};
   const placeList = placeListFactory(5);
   const recommendations = [recommendationModelFake()];
@@ -165,7 +161,6 @@ const makeSut = ({
     <Home
       recommendations={recommendations}
       onSeeAll={onSeeAll}
-      favorite={favorite}
       placeList={placeList}
       showMoreDetails={showMoreDetails}
       search={search}
@@ -178,7 +173,6 @@ const makeSut = ({
   return {
     sut,
     onSeeAll,
-    favorite,
     showMoreDetails,
     search,
     placeList,

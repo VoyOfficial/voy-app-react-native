@@ -47,15 +47,13 @@ describe('Presentation: PlaceList', () => {
     expect(queryByTestId('see_all_button_id')).not.toBeTruthy();
   });
 
-  test('should call favorite function when press the save button', () => {
+  test('should not show save button', () => {
     const {
-      sut: { getByTestId },
-      favoriteSpy,
+      sut: { queryByTestId },
     } = makeSut();
 
-    fireEvent.press(getByTestId('save_button_1_id'));
-
-    expect(favoriteSpy).toHaveBeenCalledTimes(1);
+    expect(queryByTestId('save_button_1_id')).toBeNull();
+    expect(queryByTestId('save_icon_id')).toBeNull();
   });
 
   test('should call showMoreDetails function correctly when press the show more details button', () => {
@@ -74,13 +72,11 @@ describe('Presentation: PlaceList', () => {
 
 const makeSut = () => {
   const showMoreDetailsSpy = jest.fn();
-  const favoriteSpy = jest.fn();
 
   const list = placeListFactory(5);
   const sut = renderWithTheme(
     <PlaceList
       list={list}
-      favorite={favoriteSpy}
       showMoreDetails={showMoreDetailsSpy}
       loadMore={async () => {}}
       loadingMore={false}
@@ -88,5 +84,5 @@ const makeSut = () => {
     />,
   );
 
-  return { sut, list, showMoreDetailsSpy, favoriteSpy };
+  return { sut, list, showMoreDetailsSpy };
 };

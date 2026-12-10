@@ -12,7 +12,6 @@ export { Origin };
 
 export type PlaceListViewModel = {
   list: Array<Place>;
-  favorite: () => void;
   showMoreDetails: (place: Place) => void;
   loadMore: () => Promise<void>;
   loadingMore: boolean;
@@ -88,7 +87,6 @@ const usePlaceList = ({
   };
 
   return {
-    favorite: () => {},
     list: paged.isInitialError ? [] : paged.items,
     showMoreDetails,
     loadMore: paged.loadMore,
