@@ -17,14 +17,10 @@ export const placeQueryKeys = {
   recommendations: () => recommendations,
   searches: () => searches,
   details: () => details,
-  list: (origin: Origin, location: Location) =>
-    [...places, 'list', origin, location.lat, location.long] as const,
-  homePlaces: (location: Location) =>
-    [...places, 'home', location.lat, location.long] as const,
-  homePlacesIdle: () => [...places, 'home', 'idle'] as const,
-  homeRecommendations: (location: Location) =>
-    [...recommendations, 'home', location.lat, location.long] as const,
-  homeRecommendationsIdle: () => [...recommendations, 'home', 'idle'] as const,
+  list: (origin: Origin, location: Location) => {
+    const root = origin === Origin.Recommendations ? recommendations : places;
+    return [...root, 'list', location.lat, location.long] as const;
+  },
   search: (request: SearchRequest) =>
     [
       ...searches,
@@ -35,6 +31,6 @@ export const placeQueryKeys = {
       request.location.lat,
       request.location.long,
     ] as const,
-  searchIdle: () => ['search-idle'] as const,
+  searchIdle: () => [...searches, 'idle'] as const,
   detail: (id: string) => [...details, id] as const,
 };

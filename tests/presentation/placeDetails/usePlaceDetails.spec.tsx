@@ -320,8 +320,10 @@ describe('Presentation: usePlaceDetails', () => {
       const { result } = makeSut({ id: '', getPlaceDetails });
 
       await waitFor(() => {
-        result.current.tryGetPlaceDetailsAgain();
+        expect(result.current.finding).toEqual(false);
       });
+
+      await result.current.tryGetPlaceDetailsAgain();
 
       expect(getPlaceDetails.getCalled).toEqual(2);
     });
@@ -360,21 +362,38 @@ describe('Presentation: usePlaceDetails', () => {
       });
     });
 
-    test('should set finding to true and then back to false when calling tryGetPlaceDetailsAgain', async () => {
+    test('should keep the loaded place on screen while retrying', async () => {
       const { result } = makeSut({ id: '' });
 
       await waitFor(() => {
         expect(result.current.finding).toBe(false);
+        expect(result.current.title).not.toEqual('');
       });
 
-      await waitFor(() => {
-        result.current.tryGetPlaceDetailsAgain();
-        expect(result.current.finding).toBe(true);
-      });
+      const title = result.current.title;
+      const pending = result.current.tryGetPlaceDetailsAgain();
+      expect(result.current.finding).toBe(false);
+      expect(result.current.title).toEqual(title);
+      await pending;
+    });
+
+    test('should keep the cached place when a refetch fails', async () => {
+      const getPlaceDetails = new GetPlaceDetailsSpy();
+      const { result } = makeSut({ id: 'place-1', getPlaceDetails });
 
       await waitFor(() => {
         expect(result.current.finding).toBe(false);
+        expect(result.current.title).toEqual(
+          getPlaceDetails.placeDetails.title,
+        );
       });
+
+      getPlaceDetails.completeGetWithError('refetch failed');
+      await result.current.tryGetPlaceDetailsAgain();
+
+      expect(result.current.finding).toBe(false);
+      expect(result.current.error).toBe(false);
+      expect(result.current.title).toEqual(getPlaceDetails.placeDetails.title);
     });
   });
 });

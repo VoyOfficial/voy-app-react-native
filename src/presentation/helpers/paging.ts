@@ -20,6 +20,16 @@ export const shouldPrefetchShortPage = (
       items.length <= SHORT_PAGE_ITEM_THRESHOLD,
   );
 
+export class PagingSupersededError extends Error {
+  constructor() {
+    super('Paging request was superseded');
+    this.name = 'PagingSupersededError';
+  }
+}
+
+const isSearchChangedError = (error: unknown): boolean =>
+  error instanceof Error && error.name === 'SearchChangedError';
+
 export const appendShortPageIfNeeded = async <T>(
   firstPage: PagedItems<T>,
   fetchNext: (token: string) => Promise<PagedItems<T>>,
@@ -38,13 +48,16 @@ export const appendShortPageIfNeeded = async <T>(
   try {
     const more = await fetchNext(nextPageToken);
     if (isStale?.()) {
-      return { items, nextPageToken };
+      throw new PagingSupersededError();
     }
     if (more.items.length > 0) {
       items = [...items, ...more.items];
     }
     nextPageToken = nextTokenAfterPage(more.items, more.nextPageToken);
-  } catch {
+  } catch (error) {
+    if (isSearchChangedError(error) || error instanceof PagingSupersededError) {
+      throw error;
+    }
     return { items, nextPageToken };
   }
 

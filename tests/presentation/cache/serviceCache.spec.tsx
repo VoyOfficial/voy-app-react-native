@@ -17,6 +17,7 @@ import usePlaceList, {
 } from '../../../src/presentation/placeList/usePlaceList';
 import { usePlaceDetails } from '../../../src/presentation/placeDetails';
 import { useSearch } from '../../../src/presentation/search';
+import useHome from '../../../src/presentation/home/useHome';
 import placeListFactory from '../helpers/placeListFactory';
 import { ListPlacesSpy } from '../helpers/listPlacesSpy';
 import { ListRecommendationsSpy } from '../helpers/listRecommendationsSpy';
@@ -301,6 +302,112 @@ describe('Presentation: service cache', () => {
 
   test('should flatten a missing page cache to an empty list', () => {
     expect(flattenServicePages()).toEqual([]);
+  });
+
+  test('should reuse the home list when the same location opens the place list', async () => {
+    const queryClient = createTestQueryClient();
+    const listPlaces = new ListPlacesSpy(placeListFactory(5));
+    const listRecommendations = new ListRecommendationsSpy();
+    const locationService = new LocationServiceSpy();
+    const navigate = jest.fn();
+
+    const home = renderHookWithClient(
+      () =>
+        useHome({
+          navigate,
+          listPlaces,
+          listRecommendations,
+          locationService,
+        }),
+      queryClient,
+    );
+
+    await waitFor(() => {
+      expect(home.result.current.placeList).toHaveLength(5);
+    });
+    expect(listPlaces.listCalled).toBe(1);
+    home.unmount();
+
+    const list = renderHookWithClient(
+      () =>
+        usePlaceList({
+          navigate,
+          origin: Origin.Places,
+          listPlaces,
+          listRecommendations,
+          locationService,
+        }),
+      queryClient,
+    );
+
+    await waitFor(() => {
+      expect(list.result.current.list).toHaveLength(5);
+    });
+    expect(listPlaces.listCalled).toBe(1);
+  });
+
+  test('should replace a short page when its prefetch reports search changed', async () => {
+    const firstPage = placeListFactory(2);
+    const refreshed = placeListFactory(2).map((place, index) => ({
+      ...place,
+      id: `fresh-${index}`,
+    }));
+    const listPlaces = new ListPlacesSpy(firstPage);
+    const tokens: Array<string | undefined> = [];
+    listPlaces.list = jest.fn(async (_location, nextPageToken?: string) => {
+      tokens.push(nextPageToken);
+      if (nextPageToken === 'bad-token') {
+        throw new SearchChangedError();
+      }
+      if (tokens.length > 1) {
+        return { items: refreshed };
+      }
+      return { items: firstPage, nextPageToken: 'bad-token' };
+    });
+
+    const { result } = renderHookWithQueryClient(() =>
+      usePlaceList({
+        navigate: jest.fn(),
+        origin: Origin.Places,
+        listPlaces,
+        listRecommendations: new ListRecommendationsSpy(),
+        locationService: new LocationServiceSpy(),
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.list[0]?.id).toBe('fresh-0');
+    });
+    expect(tokens).toEqual([undefined, 'bad-token', undefined]);
+  });
+
+  test('should resolve a save when a cache refetch fails', async () => {
+    const places = placeListFactory(5);
+    const listPlaces = new ListPlacesSpy(places);
+    listPlaces.list = jest
+      .fn()
+      .mockResolvedValueOnce({ items: places })
+      .mockRejectedValueOnce(new Error('refetch failed'));
+    const save = jest.fn().mockResolvedValue({ saved: true });
+    const { result } = renderHookWithQueryClient(() => {
+      const list = usePlaceList({
+        navigate: jest.fn(),
+        origin: Origin.Places,
+        listPlaces,
+        listRecommendations: new ListRecommendationsSpy(),
+        locationService: new LocationServiceSpy(),
+      });
+      const mutation = useSavedPlaceMutation(save);
+      return { list, mutation };
+    });
+
+    await waitFor(() => {
+      expect(result.current.list.list).toHaveLength(5);
+    });
+
+    await expect(
+      result.current.mutation.mutateAsync({ placeId: 'place-1' }),
+    ).resolves.toEqual({ saved: true });
   });
 
   test('should schedule notifications on a timeout when queueMicrotask is unavailable', () => {

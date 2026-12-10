@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { GetPlaceDetails } from '~/domain/useCases';
 import { DETAILS_STALE_TIME_MS, placeQueryKeys } from '../cache';
 import { PlaceDetailsViewModel } from './placeDetails';
@@ -63,10 +63,8 @@ const usePlaceDetails = ({
   id,
   initialPlace,
 }: Props): PlaceDetailsViewModel => {
-  const queryClient = useQueryClient();
   const [backgroundImage, setBackgroundImage] = useState('');
   const [isOpenImagesGallery, setIsOpenImagesGallery] = useState(false);
-  const [retrying, setRetrying] = useState(false);
 
   const detailsQuery = useQuery({
     queryKey: placeQueryKeys.detail(id),
@@ -75,9 +73,8 @@ const usePlaceDetails = ({
     queryFn: () => getPlaceDetails.get(id),
   });
 
-  const finding = detailsQuery.isPending || detailsQuery.isFetching || retrying;
-  const failed = detailsQuery.isError && !detailsQuery.isFetching && !retrying;
-  const response = failed ? undefined : detailsQuery.data;
+  const finding = detailsQuery.isPending && detailsQuery.isFetching;
+  const response = detailsQuery.data;
 
   const placeDetails: PlaceDetails = response
     ? {
@@ -124,20 +121,11 @@ const usePlaceDetails = ({
   };
 
   const getError = useCallback(() => {
-    return failed && !finding;
-  }, [failed, finding]);
+    return detailsQuery.isError && response === undefined && !finding;
+  }, [detailsQuery.isError, response, finding]);
 
   const tryGetPlaceDetailsAgain = async () => {
-    setRetrying(true);
-    const pending = getPlaceDetails.get(id);
-    try {
-      const details = await pending;
-      queryClient.setQueryData(placeQueryKeys.detail(id), details);
-    } catch {
-      return;
-    } finally {
-      setRetrying(false);
-    }
+    await detailsQuery.refetch();
   };
 
   return {

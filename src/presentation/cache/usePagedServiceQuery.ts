@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import {
   QueryKey,
+  keepPreviousData,
   useInfiniteQuery,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -13,6 +14,7 @@ type Props<T> = {
   enabled: boolean;
   fetchPage: (token?: string) => Promise<ServicePage<T>>;
   isCancelled?: () => boolean;
+  keepPrevious?: boolean;
   staleTime?: number;
 };
 
@@ -21,14 +23,11 @@ const usePagedServiceQuery = <T>({
   enabled,
   fetchPage,
   isCancelled,
+  keepPrevious = false,
   staleTime = LIST_STALE_TIME_MS,
 }: Props<T>) => {
   const queryClient = useQueryClient();
-  const fetchPageRef = useRef(fetchPage);
-  const cancelledRef = useRef(isCancelled);
   const loadingMoreRef = useRef(false);
-  fetchPageRef.current = fetchPage;
-  cancelledRef.current = isCancelled;
 
   const query = useInfiniteQuery({
     queryKey,
@@ -36,11 +35,12 @@ const usePagedServiceQuery = <T>({
     initialPageParam: undefined as string | undefined,
     staleTime,
     retry: false,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
     queryFn: ({ pageParam }) =>
       fetchPagedServicePage(
         pageParam,
-        (token) => fetchPageRef.current(token),
-        () => cancelledRef.current?.() ?? false,
+        (token) => fetchPage(token),
+        isCancelled,
       ),
     getNextPageParam: (lastPage) => lastPage.nextPageToken,
   });
@@ -71,8 +71,10 @@ const usePagedServiceQuery = <T>({
     items,
     hasNextPage: Boolean(query.hasNextPage),
     loadingMore: query.isFetchingNextPage,
+    isPending: query.isPending,
     isInitialError: Boolean(query.isError && !query.data),
     isFetched: query.isFetched,
+    refetch: () => query.refetch(),
     loadMore,
   };
 };

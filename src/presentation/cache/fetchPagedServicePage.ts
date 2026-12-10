@@ -1,5 +1,9 @@
 import { InfiniteData } from '@tanstack/react-query';
-import { appendShortPageIfNeeded, nextTokenAfterPage } from '../helpers/paging';
+import {
+  PagingSupersededError,
+  appendShortPageIfNeeded,
+  nextTokenAfterPage,
+} from '../helpers/paging';
 
 export type ServicePage<T> = {
   items: T[];
@@ -17,6 +21,9 @@ export const fetchPagedServicePage = async <T>(
 ): Promise<ServicePage<T>> => {
   if (pageParam) {
     const page = await fetchPage(pageParam);
+    if (isCancelled?.()) {
+      throw new PagingSupersededError();
+    }
     return {
       items: page.items,
       nextPageToken: nextTokenAfterPage(page.items, page.nextPageToken),
@@ -24,5 +31,19 @@ export const fetchPagedServicePage = async <T>(
   }
 
   const first = await fetchPage(undefined);
-  return appendShortPageIfNeeded(first, fetchPage, isCancelled);
+  if (isCancelled?.()) {
+    throw new PagingSupersededError();
+  }
+  try {
+    return await appendShortPageIfNeeded(first, fetchPage, isCancelled);
+  } catch (error) {
+    if (!(error instanceof Error) || error.name !== 'SearchChangedError') {
+      throw error;
+    }
+    const retry = await fetchPage(undefined);
+    return {
+      items: retry.items,
+      nextPageToken: nextTokenAfterPage(retry.items, retry.nextPageToken),
+    };
+  }
 };

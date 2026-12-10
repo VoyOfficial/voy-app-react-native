@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
-import { LIST_STALE_TIME_MS, placeQueryKeys } from '../cache';
+import { placeQueryKeys, usePagedServiceQuery } from '../cache';
 import { RecommendationProps } from '../recommendation/components/listRecommendation';
 import { Place } from '../components/cardList';
+import { Origin } from '../placeList/origin';
 
 export type HomeViewModel = {
   onSeeAll: (by: string) => void;
@@ -30,58 +30,41 @@ type UserLocation = { lat: string; long: string };
 
 const emptyLocation: UserLocation = { lat: '', long: '' };
 
-function itemsOrEmpty<T>(
-  data: T[] | undefined,
-  isError: boolean,
-  isFetching: boolean,
-): T[] {
-  if (isError && !isFetching) {
-    return [];
-  }
-
-  return data ?? [];
-}
-
 const useHome = ({
   navigate,
   listRecommendations,
   listPlaces,
   locationService,
 }: Props): HomeViewModel => {
-  const queryClient = useQueryClient();
   const [locationError, setLocationError] = useState(false);
-  const [retrying, setRetrying] = useState(false);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const location = userLocation ?? emptyLocation;
 
   useEffect(() => {
     getUserLocation();
   }, []);
 
-  const placesQuery = useQuery({
-    queryKey: userLocation
-      ? placeQueryKeys.homePlaces(userLocation)
-      : placeQueryKeys.homePlacesIdle(),
+  const placesQuery = usePagedServiceQuery<Place>({
+    queryKey: placeQueryKeys.list(Origin.Places, location),
     enabled: userLocation !== null,
-    staleTime: LIST_STALE_TIME_MS,
-    retry: false,
-    queryFn: async () => {
-      const response = await listPlaces.list(userLocation as UserLocation);
-      return response.items;
+    fetchPage: async (token) => {
+      const response = await listPlaces.list(location, token);
+      return {
+        items: response.items,
+        nextPageToken: response.nextPageToken,
+      };
     },
   });
 
-  const recommendationsQuery = useQuery({
-    queryKey: userLocation
-      ? placeQueryKeys.homeRecommendations(userLocation)
-      : placeQueryKeys.homeRecommendationsIdle(),
+  const recommendationsQuery = usePagedServiceQuery<RecommendationProps>({
+    queryKey: placeQueryKeys.list(Origin.Recommendations, location),
     enabled: userLocation !== null,
-    staleTime: LIST_STALE_TIME_MS,
-    retry: false,
-    queryFn: async () => {
-      const response = await listRecommendations.list(
-        userLocation as UserLocation,
-      );
-      return response.items;
+    fetchPage: async (token) => {
+      const response = await listRecommendations.list(location, token);
+      return {
+        items: response.items,
+        nextPageToken: response.nextPageToken,
+      };
     },
   });
 
@@ -99,21 +82,12 @@ const useHome = ({
     }
   };
 
-  const placeList = itemsOrEmpty(
-    placesQuery.data,
-    placesQuery.isError,
-    placesQuery.isFetching,
-  );
-  const recommendations = itemsOrEmpty(
-    recommendationsQuery.data,
-    recommendationsQuery.isError,
-    recommendationsQuery.isFetching,
-  );
-
-  const listsInFlight =
-    userLocation !== null &&
-    (placesQuery.isFetching || recommendationsQuery.isFetching);
-  const finding = userLocation === null || listsInFlight || retrying;
+  const placeList = placesQuery.items;
+  const recommendations = recommendationsQuery.items;
+  const finding =
+    userLocation === null ||
+    placesQuery.isPending ||
+    recommendationsQuery.isPending;
 
   const onSeeAll = (by: string) => {
     navigate('PlaceList', { by });
@@ -140,25 +114,10 @@ const useHome = ({
       return;
     }
 
-    const location = userLocation;
-    const recommendationsKey = placeQueryKeys.homeRecommendations(location);
-    const placesKey = placeQueryKeys.homePlaces(location);
-    const recommendationsPending = listRecommendations.list(location);
-    const placesPending = listPlaces.list(location);
-    setRetrying(true);
-    try {
-      const [recommendationsResult, placesResult] = await Promise.all([
-        recommendationsPending,
-        placesPending,
-      ]);
-      queryClient.setQueryData(recommendationsKey, recommendationsResult.items);
-      queryClient.setQueryData(placesKey, placesResult.items);
-    } catch {
-      queryClient.setQueryData(recommendationsKey, []);
-      queryClient.setQueryData(placesKey, []);
-    } finally {
-      setRetrying(false);
-    }
+    await Promise.allSettled([
+      placesQuery.refetch(),
+      recommendationsQuery.refetch(),
+    ]);
   };
 
   return {

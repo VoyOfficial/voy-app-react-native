@@ -12,10 +12,15 @@ const useSavedPlaceMutation = <TVariables extends SavedPlaceVariables>(
 
   return useMutation({
     retry: false,
-    mutationFn: async (variables: TVariables) => {
-      const result = await mutationFn(variables);
-      await invalidateAfterSavedPlaceChange(queryClient, variables.placeId);
-      return result;
+    mutationFn,
+    onSuccess: (_result, variables) => {
+      void (async () => {
+        try {
+          await invalidateAfterSavedPlaceChange(queryClient, variables.placeId);
+        } catch {
+          return undefined;
+        }
+      })();
     },
   });
 };
