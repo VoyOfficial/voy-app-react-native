@@ -4,10 +4,7 @@ import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
 import { Place } from '../components/cardList';
 import { GenericObject } from '../../main/types/genericObject';
-import {
-  appendShortPageIfNeeded,
-  nextTokenAfterPage,
-} from '../helpers/paging';
+import { appendShortPageIfNeeded, nextTokenAfterPage } from '../helpers/paging';
 import getPlacesByOrigin from './helpers/getPlacesByOrigin';
 import { Origin } from './origin';
 
@@ -15,7 +12,6 @@ export { Origin };
 
 export type PlaceListViewModel = {
   list: Array<Place>;
-  favorite: () => void;
   showMoreDetails: (place: Place) => void;
   loadMore: () => Promise<void>;
   loadingMore: boolean;
@@ -156,7 +152,6 @@ const usePlaceList = ({
   };
 
   return {
-    favorite: () => {},
     list: places,
     showMoreDetails,
     loadMore,

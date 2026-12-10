@@ -24,7 +24,6 @@ type Props = {
   showMoreDetails: (place: RecommendationProps) => void;
   onSeeAll: (by: string) => void;
   seeAllBy: string;
-  handleSaveLocation: (location: RecommendationProps) => void;
 };
 
 const ListRecommendation = ({
@@ -32,7 +31,6 @@ const ListRecommendation = ({
   onSeeAll,
   showMoreDetails,
   seeAllBy,
-  handleSaveLocation,
 }: Props) => {
   return (
     <Container testID="recommendation_container_id">
@@ -60,7 +58,6 @@ const ListRecommendation = ({
               rating={item.rating}
               title={item.title}
               myDistanceOfLocal={item.myDistanceOfLocal}
-              onSaveLocation={() => handleSaveLocation(item)}
               showMoreDetails={showMoreDetails}
             />
           )}

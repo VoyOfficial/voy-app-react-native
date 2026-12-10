@@ -49,7 +49,6 @@ const CardListFactory = ({
     seeAllBy={''}
     seeAll={() => {}}
     placeList={placeList}
-    favorite={() => {}}
     showSeeAllButton={false}
     showMoreDetails={showMoreDetails}
     onEndReached={loadMore}

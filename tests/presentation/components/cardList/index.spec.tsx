@@ -45,15 +45,13 @@ describe('Components: CardList', () => {
     expect(seeAllSpy).toHaveBeenCalledWith(seeAllBy);
   });
 
-  test('should call favorite function when press the save button', () => {
+  test('should not show save button on place cards', () => {
     const {
-      sut: { getByTestId },
-      favoriteSpy,
+      sut: { queryByTestId },
     } = makeSut();
 
-    fireEvent.press(getByTestId('save_button_1_id'));
-
-    expect(favoriteSpy).toHaveBeenCalledTimes(1);
+    expect(queryByTestId('save_button_1_id')).toBeNull();
+    expect(queryByTestId('save_icon_id')).toBeNull();
   });
 
   test('should show card list successfully', () => {
@@ -263,7 +261,6 @@ const makeSut = (
 ) => {
   const placeList = placeListFactory(extras.placeCount ?? 5);
   const seeAll = jest.fn();
-  const favorite = jest.fn();
   const showMoreDetails = jest.fn();
 
   const sut = renderWithTheme(
@@ -271,7 +268,6 @@ const makeSut = (
       placeList={placeList}
       title={title}
       seeAll={seeAll}
-      favorite={favorite}
       showMoreDetails={showMoreDetails}
       showSeeAllButton={showSeeAllButton}
       seeAllBy={seeAllBy}
@@ -285,7 +281,6 @@ const makeSut = (
     sut,
     placeList,
     seeAllSpy: seeAll,
-    favoriteSpy: favorite,
     showMoreDetailsSpy: showMoreDetails,
   };
 };

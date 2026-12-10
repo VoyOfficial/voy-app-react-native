@@ -4,7 +4,6 @@ import { PaginatedResult, SearchPlaceModel } from '~/domain/models';
 import { FilterParam, Location } from '~/domain/params';
 import { Filter, Ordination } from '~/domain/enums';
 import { Coordinates, LocationService } from '~/domain/protocols';
-import { Place } from '../../../src/presentation/components/cardList';
 import placeListFactory from '../helpers/placeListFactory';
 import FilterModel from '../../../src/presentation/search/model/Filter';
 import { useSearch } from '../../../src/presentation/search';
@@ -368,8 +367,9 @@ describe('Presentation: useSearch', () => {
       isSaved: true,
     }));
     const searchPlaces = new SearchPlacesFake();
-    let resolveLoadMore: ((value: PaginatedResult<SearchPlaceModel>) => void)
-      | null = null;
+    const resolveLoadMore: {
+      current: ((value: PaginatedResult<SearchPlaceModel>) => void) | null;
+    } = { current: null };
 
     searchPlaces.search = async (
       place,
@@ -384,8 +384,8 @@ describe('Presentation: useSearch', () => {
       searchPlaces.callCount += 1;
 
       if (nextPageToken) {
-        return new Promise((resolve) => {
-          resolveLoadMore = resolve;
+        return new Promise<PaginatedResult<SearchPlaceModel>>((resolve) => {
+          resolveLoadMore.current = resolve;
         });
       }
 
@@ -410,7 +410,7 @@ describe('Presentation: useSearch', () => {
       expect(result.current.placeList).toHaveLength(3);
     });
 
-    resolveLoadMore?.({
+    resolveLoadMore.current?.({
       items: placeListFactory(2).map((item) => ({ ...item, isSaved: true })),
       nextPageToken: 'stale-token',
     });
@@ -492,15 +492,17 @@ describe('Presentation: useSearch', () => {
       isSaved: true,
     }));
 
-    let resolveStaleGeo: ((coords: Coordinates) => void) | null = null;
+    const resolveStaleGeo: {
+      current: ((coords: Coordinates) => void) | null;
+    } = { current: null };
     let geoCalls = 0;
     class RacingLocation implements LocationService {
       requestPermission = async () => true;
       getCurrentPosition = async () => {
         geoCalls += 1;
         if (geoCalls === 1) {
-          return new Promise((resolve) => {
-            resolveStaleGeo = resolve;
+          return new Promise<Coordinates>((resolve) => {
+            resolveStaleGeo.current = resolve;
           });
         }
         return { latitude: -30, longitude: -40 };
@@ -509,7 +511,12 @@ describe('Presentation: useSearch', () => {
 
     const loadMoreLocations: Location[] = [];
     const searchPlaces = new SearchPlacesFake();
-    searchPlaces.search = async (place, filterParam, location, nextPageToken) => {
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
       searchPlaces.place = place;
       searchPlaces.filterParam = filterParam;
       searchPlaces.location = location;
@@ -547,7 +554,7 @@ describe('Presentation: useSearch', () => {
       expect(loadMoreLocations).toEqual([{ lat: '-30', long: '-40' }]);
     });
 
-    resolveStaleGeo?.({ latitude: -10, longitude: -20 });
+    resolveStaleGeo.current?.({ latitude: -10, longitude: -20 });
     await staleSearch;
 
     expect(loadMoreLocations).toEqual([{ lat: '-30', long: '-40' }]);

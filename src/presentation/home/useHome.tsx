@@ -6,7 +6,6 @@ import { Place } from '../components/cardList';
 
 export type HomeViewModel = {
   onSeeAll: (by: string) => void;
-  favorite: () => void;
   showMoreDetails: (place: Place | RecommendationProps) => void;
   search: () => void;
   placeList: Array<Place>;
@@ -82,10 +81,6 @@ const useHome = ({
     navigate('PlaceList', { by });
   };
 
-  const favorite = () => {
-    navigate('');
-  };
-
   const getRecommendations = async () => {
     if (!userLocation) return;
 
@@ -134,7 +129,6 @@ const useHome = ({
   return {
     onSeeAll,
     recommendations,
-    favorite,
     showMoreDetails,
     placeList,
     search,

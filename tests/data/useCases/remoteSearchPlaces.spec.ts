@@ -33,14 +33,17 @@ describe('Data: RemoteSearchPlaces', () => {
   });
 
   test('should page with nextPageToken when URLSearchParams.set is unavailable (Hermes)', async () => {
-    const Original = global.URLSearchParams;
+    const Original = (
+      global as typeof globalThis & { URLSearchParams: typeof URLSearchParams }
+    ).URLSearchParams;
     class HermesLikeURLSearchParams extends Original {
       set(): void {
         throw new Error('URLSearchParams.set is not implemented');
       }
     }
-    // @ts-expect-error RN Hermes double
-    global.URLSearchParams = HermesLikeURLSearchParams;
+    (
+      global as typeof globalThis & { URLSearchParams: typeof URLSearchParams }
+    ).URLSearchParams = HermesLikeURLSearchParams;
 
     try {
       const nextPageToken = makeNextPageToken();
@@ -54,9 +57,15 @@ describe('Data: RemoteSearchPlaces', () => {
       await expect(
         sut.search('coffee shop', filterParam, location, nextPageToken),
       ).resolves.toEqual({ items: [], nextPageToken: undefined });
-      expect(httpClient.url).toContain(`nextPageToken=${encodeURIComponent(nextPageToken)}`);
+      expect(httpClient.url).toContain(
+        `nextPageToken=${encodeURIComponent(nextPageToken)}`,
+      );
     } finally {
-      global.URLSearchParams = Original;
+      (
+        global as typeof globalThis & {
+          URLSearchParams: typeof URLSearchParams;
+        }
+      ).URLSearchParams = Original;
     }
   });
 

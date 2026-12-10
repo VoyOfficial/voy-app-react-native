@@ -73,28 +73,15 @@ describe('Components: ListCard', () => {
     expect(getByTestId('star_icon_id')).toBeTruthy();
   });
 
-  test('should show save to favorites button', () => {
-    const imageUri = faker.image.imageUrl();
-    const { getByTestId } = makeSut('', '', '', '', '', imageUri);
+  test('should not show save button', () => {
+    const { queryByTestId } = makeSut();
 
-    expect(getByTestId('save_button_0_id')).toBeTruthy();
-  });
-
-  test('should save to favorites when pressing favorite button', () => {
-    const favorite = jest.fn();
-    const imageUri = faker.image.imageUrl();
-    const { getByTestId } = makeSut('', '', '', '', '', imageUri, favorite);
-
-    const saveButton = getByTestId('save_button_0_id');
-
-    fireEvent.press(saveButton);
-
-    expect(favorite).toHaveBeenCalledTimes(1);
+    expect(queryByTestId('save_button_0_id')).toBeNull();
+    expect(queryByTestId('save_icon_id')).toBeNull();
   });
 
   test('should call showMoreDetails function when press the component', () => {
     const showMoreDetails = jest.fn();
-    const favorite = () => {};
     const imageUri = faker.image.imageUrl();
     const { getByTestId } = makeSut(
       '',
@@ -103,7 +90,6 @@ describe('Components: ListCard', () => {
       '',
       '',
       imageUri,
-      favorite,
       showMoreDetails,
     );
 
@@ -122,7 +108,6 @@ const makeSut = (
   amountOfReviews = '',
   rating = '',
   imageUri = '',
-  favorite = () => {},
   showMoreDetails = () => {},
 ) => {
   return renderWithTheme(
@@ -135,7 +120,6 @@ const makeSut = (
       myDistanceOfLocal={myDistanceOfLocal}
       amountOfReviews={amountOfReviews}
       rating={rating}
-      favorite={favorite}
       showMoreDetails={showMoreDetails}
     />,
   );

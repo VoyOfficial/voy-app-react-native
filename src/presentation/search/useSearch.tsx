@@ -5,10 +5,7 @@ import { FilterParam } from '~/domain/params';
 import { Routes } from '~/main/navigation';
 import { GenericObject } from '../../main/types/genericObject';
 import { Place } from '../components/cardList';
-import {
-  appendShortPageIfNeeded,
-  nextTokenAfterPage,
-} from '../helpers/paging';
+import { appendShortPageIfNeeded, nextTokenAfterPage } from '../helpers/paging';
 import FilterModel from './model/Filter';
 import { SearchViewModel } from './search';
 
@@ -120,10 +117,7 @@ const useSearch = ({
         return;
       }
 
-      const nextToken = nextTokenAfterPage(
-        result.items,
-        result.nextPageToken,
-      );
+      const nextToken = nextTokenAfterPage(result.items, result.nextPageToken);
       nextPageTokenRef.current = nextToken;
       setHasNextPage(Boolean(nextToken));
       if (result.items.length > 0) {

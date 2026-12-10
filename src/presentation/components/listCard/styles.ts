@@ -22,7 +22,8 @@ export const ContentWrapper = styled.View`
   flex: 1;
   padding-vertical: ${({ theme }: ThemeProps) =>
     theme.spacings.padding.compact}px;
-  padding-left: ${({ theme }: ThemeProps) => theme.spacings.padding.smMd}px;
+  padding-horizontal: ${({ theme }: ThemeProps) =>
+    theme.spacings.padding.smMd}px;
   justify-content: space-between;
 `;
 
@@ -55,20 +56,6 @@ export const Rating = styled.Text`
 
 export const IconWrapper = styled.View`
   margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
-`;
-
-export const FavoriteButton = styled.TouchableOpacity`
-  background-color: ${({ theme }: ThemeProps) =>
-    theme.colors.appColors.surfaceSecondary};
-  width: ${({ theme }: ThemeProps) => theme.tokens.iconButtonSize}px;
-  height: ${({ theme }: ThemeProps) => theme.tokens.iconButtonSize}px;
-  justify-content: center;
-  align-items: center;
-  border-radius: ${({ theme }: ThemeProps) => theme.radii.iconButton}px;
-`;
-
-export const FavoriteWrapper = styled.View`
-  padding: ${({ theme }: ThemeProps) => theme.spacings.padding.smMd}px;
 `;
 
 export const PlaceButtonWithContent = styled.TouchableOpacity`

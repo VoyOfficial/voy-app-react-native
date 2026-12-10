@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { fireEvent } from '@testing-library/react-native';
 import { faker } from '@faker-js/faker';
 import { ListCard } from '../../../../../src/presentation/recommendation/components';
 import { renderWithTheme } from '../../../helpers/renderWithTheme';
@@ -64,30 +64,16 @@ describe('Components: CardList', () => {
     expect(getByTestId('star_icon_id')).toBeTruthy();
   });
 
-  test('should show save icon with success', () => {
-    const { getByTestId } = makeSut({});
+  test('should not show save button', () => {
+    const { queryByTestId } = makeSut({});
 
-    expect(getByTestId('save_icon_id')).toBeTruthy();
-  });
-
-  test('should call on save function when press button', async () => {
-    const onSave = jest.fn();
-    const { getByTestId } = makeSut({ onSaveLocation: onSave });
-
-    const saveBtn = getByTestId('save_location_1_id');
-
-    expect(saveBtn).toBeTruthy();
-
-    waitFor(() => fireEvent.press(saveBtn));
-
-    expect(onSave).toBeCalled();
+    expect(queryByTestId('save_location_1_id')).toBeNull();
+    expect(queryByTestId('save_icon_id')).toBeNull();
   });
 
   test('should call showMoreDetails function when press the component', async () => {
     const showMoreDetails = jest.fn();
-    const onSave = () => {};
     const { getByTestId } = makeSut({
-      onSaveLocation: onSave,
       showMoreDetails,
     });
 
@@ -105,7 +91,6 @@ const makeSut = ({
   myDistanceOfLocal = '',
   rating = '',
   imageUrl = '',
-  onSaveLocation = () => {},
   showMoreDetails = () => {},
 }) => {
   return renderWithTheme(
@@ -116,7 +101,6 @@ const makeSut = ({
       location={location}
       myDistanceOfLocal={myDistanceOfLocal}
       rating={rating}
-      onSaveLocation={onSaveLocation}
       showMoreDetails={showMoreDetails}
       index={1}
     />,

@@ -35,7 +35,6 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
           recommendations={[recommendationModelFactory()]}
           placeList={placeListFactory(2)}
           onSeeAll={() => {}}
-          favorite={() => {}}
           showMoreDetails={() => {}}
           search={() => {}}
           error={false}
@@ -71,11 +70,10 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
       const { getByTestId } = renderWithTheme(
         <PlaceList
           list={placeListFactory(2)}
-          favorite={() => {}}
           showMoreDetails={() => {}}
           loadMore={async () => {}}
           loadingMore={false}
-        hasNextPage={false}
+          hasNextPage={false}
         />,
         { theme },
       );
@@ -214,7 +212,7 @@ describe('Presentation: Light and Dark Theme Compatibility', () => {
             goBack={() => {}}
             loadMore={async () => {}}
             loadingMore={false}
-        hasNextPage={false}
+            hasNextPage={false}
           />
         </Provider>,
         { theme },
