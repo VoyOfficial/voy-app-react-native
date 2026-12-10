@@ -3,9 +3,12 @@ import { Routes } from '~/main/navigation';
 import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
 import { Place } from '../components/cardList';
+import { RecommendationProps } from '../recommendation/components/listRecommendation';
 import { GenericObject } from '../../main/types/genericObject';
 import { placeQueryKeys, usePagedServiceQuery } from '../cache';
-import getPlacesByOrigin from './helpers/getPlacesByOrigin';
+import getPlacesByOrigin, {
+  RecommendationsMapper,
+} from './helpers/getPlacesByOrigin';
 import { Origin } from './origin';
 
 export { Origin };
@@ -56,12 +59,12 @@ const usePlaceList = ({
     };
   }, []);
 
-  const paged = usePagedServiceQuery<Place>({
-    queryKey: placeQueryKeys.list(origin, currentLocation),
-    enabled: location !== null,
+  const placesPaged = usePagedServiceQuery<Place>({
+    queryKey: placeQueryKeys.list(Origin.Places, currentLocation),
+    enabled: location !== null && origin === Origin.Places,
     fetchPage: (token) =>
       getPlacesByOrigin(
-        origin,
+        Origin.Places,
         listRecommendations,
         listPlaces,
         currentLocation,
@@ -69,6 +72,27 @@ const usePlaceList = ({
       ),
     isCancelled: () => !mountedRef.current,
   });
+
+  const recommendationsPaged = usePagedServiceQuery<RecommendationProps>({
+    queryKey: placeQueryKeys.list(Origin.Recommendations, currentLocation),
+    enabled: location !== null && origin === Origin.Recommendations,
+    fetchPage: async (token) => {
+      const response = await listRecommendations.list(currentLocation, token);
+      return {
+        items: response.items,
+        nextPageToken: response.nextPageToken,
+      };
+    },
+    isCancelled: () => !mountedRef.current,
+  });
+
+  const active =
+    origin === Origin.Recommendations ? recommendationsPaged : placesPaged;
+  const list = active.isInitialError
+    ? []
+    : origin === Origin.Recommendations
+    ? new RecommendationsMapper(recommendationsPaged.items).toPlaces()
+    : placesPaged.items;
 
   const getUserLocation = async (): Promise<UserLocation> => {
     try {
@@ -87,11 +111,11 @@ const usePlaceList = ({
   };
 
   return {
-    list: paged.isInitialError ? [] : paged.items,
+    list,
     showMoreDetails,
-    loadMore: paged.loadMore,
-    loadingMore: paged.loadingMore,
-    hasNextPage: location !== null && paged.hasNextPage,
+    loadMore: active.loadMore,
+    loadingMore: active.loadingMore,
+    hasNextPage: location !== null && active.hasNextPage,
   };
 };
 

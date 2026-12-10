@@ -18,6 +18,8 @@ import usePlaceList, {
 import { usePlaceDetails } from '../../../src/presentation/placeDetails';
 import { useSearch } from '../../../src/presentation/search';
 import useHome from '../../../src/presentation/home/useHome';
+import usePagedServiceQuery from '../../../src/presentation/cache/usePagedServiceQuery';
+import { recommendationModelFactory } from '../helpers/recommendationModelFactory';
 import placeListFactory from '../helpers/placeListFactory';
 import { ListPlacesSpy } from '../helpers/listPlacesSpy';
 import { ListRecommendationsSpy } from '../helpers/listRecommendationsSpy';
@@ -352,6 +354,10 @@ describe('Presentation: service cache', () => {
       ...place,
       id: `fresh-${index}`,
     }));
+    const extra = placeListFactory(2).map((place, index) => ({
+      ...place,
+      id: `extra-${index}`,
+    }));
     const listPlaces = new ListPlacesSpy(firstPage);
     const tokens: Array<string | undefined> = [];
     listPlaces.list = jest.fn(async (_location, nextPageToken?: string) => {
@@ -359,8 +365,11 @@ describe('Presentation: service cache', () => {
       if (nextPageToken === 'bad-token') {
         throw new SearchChangedError();
       }
+      if (nextPageToken === 'fresh-token') {
+        return { items: extra };
+      }
       if (tokens.length > 1) {
-        return { items: refreshed };
+        return { items: refreshed, nextPageToken: 'fresh-token' };
       }
       return { items: firstPage, nextPageToken: 'bad-token' };
     });
@@ -377,8 +386,199 @@ describe('Presentation: service cache', () => {
 
     await waitFor(() => {
       expect(result.current.list[0]?.id).toBe('fresh-0');
+      expect(result.current.list).toHaveLength(4);
     });
-    expect(tokens).toEqual([undefined, 'bad-token', undefined]);
+    expect(tokens).toEqual([undefined, 'bad-token', undefined, 'fresh-token']);
+  });
+
+  test('should keep the restarted page when search changed happens again', async () => {
+    const firstPage = placeListFactory(2);
+    const refreshed = placeListFactory(2).map((place, index) => ({
+      ...place,
+      id: `fresh-${index}`,
+    }));
+    const tokens: Array<string | undefined> = [];
+    let firstPages = 0;
+    const listPlaces = new ListPlacesSpy(firstPage);
+    listPlaces.list = jest.fn(async (_location, nextPageToken?: string) => {
+      tokens.push(nextPageToken);
+      if (nextPageToken) {
+        throw new SearchChangedError();
+      }
+      firstPages += 1;
+      if (firstPages > 1) {
+        return { items: refreshed, nextPageToken: 'still-short' };
+      }
+      return { items: firstPage, nextPageToken: 'bad-token' };
+    });
+
+    const { result } = renderHookWithQueryClient(() =>
+      usePlaceList({
+        navigate: jest.fn(),
+        origin: Origin.Places,
+        listPlaces,
+        listRecommendations: new ListRecommendationsSpy(),
+        locationService: new LocationServiceSpy(),
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.list.map((place) => place.id)).toEqual([
+        'fresh-0',
+        'fresh-1',
+      ]);
+    });
+    expect(firstPages).toBe(2);
+    expect(tokens).toEqual([undefined, 'bad-token', undefined, 'still-short']);
+  });
+
+  test('should fetch a page that starts after the generation moves', async () => {
+    const generationRef = { current: 1 };
+    const firstPage = [
+      { id: 'a', title: 'Short' },
+      { id: 'b', title: 'Short' },
+    ];
+    const extraPage = [
+      { id: 'c', title: 'Extra' },
+      { id: 'd', title: 'Extra' },
+    ];
+    const { queryClient } = renderHookWithQueryClient(() =>
+      usePagedServiceQuery({
+        queryKey: ['generation-snapshot'],
+        enabled: true,
+        generationRef,
+        fetchPage: async (token) => {
+          if (token) {
+            return { items: extraPage };
+          }
+          return { items: firstPage, nextPageToken: 'page-2' };
+        },
+      }),
+    );
+
+    await waitFor(() => {
+      expect(queryClient.getQueryData(['generation-snapshot'])).toBeDefined();
+    });
+
+    generationRef.current = 2;
+    const query = queryClient.getQueryCache().find({
+      queryKey: ['generation-snapshot'],
+    });
+    const queryFn = query?.options.queryFn as
+      | ((context: {
+          pageParam: undefined;
+        }) => Promise<{ items: Array<{ id: string }> }>)
+      | undefined;
+    if (!queryFn) {
+      throw new Error('missing queryFn');
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    const page = await queryFn({ pageParam: undefined });
+
+    expect(page.items.map((item) => item.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  test('should share recommendation models between Home and the place list', async () => {
+    const recommendation = recommendationModelFactory();
+    recommendation.imageUrl = 'https://photos.example/rec.jpg';
+    const queryClient = createTestQueryClient();
+    const listRecommendations = new ListRecommendationsSpy([recommendation]);
+    const locationService = new LocationServiceSpy();
+    const navigate = jest.fn();
+    const homeProps = {
+      navigate,
+      listPlaces: new ListPlacesSpy(placeListFactory(5)),
+      listRecommendations,
+      locationService,
+    };
+
+    const home = renderHookWithClient(() => useHome(homeProps), queryClient);
+    await waitFor(() => {
+      expect(home.result.current.recommendations[0]?.imageUrl).toBe(
+        'https://photos.example/rec.jpg',
+      );
+    });
+    expect(listRecommendations.listCalled).toBe(1);
+    home.unmount();
+
+    const list = renderHookWithClient(
+      () =>
+        usePlaceList({
+          navigate,
+          origin: Origin.Recommendations,
+          listPlaces: homeProps.listPlaces,
+          listRecommendations,
+          locationService,
+        }),
+      queryClient,
+    );
+    await waitFor(() => {
+      expect(list.result.current.list[0]?.imageUri).toBe(
+        'https://photos.example/rec.jpg',
+      );
+    });
+    expect(list.result.current.list[0]).not.toHaveProperty('imageUrl');
+    expect(listRecommendations.listCalled).toBe(1);
+    list.unmount();
+
+    const homeAgain = renderHookWithClient(
+      () => useHome(homeProps),
+      queryClient,
+    );
+    await waitFor(() => {
+      expect(homeAgain.result.current.recommendations[0]?.imageUrl).toBe(
+        'https://photos.example/rec.jpg',
+      );
+    });
+    expect(listRecommendations.listCalled).toBe(1);
+  });
+
+  test('should read imageUrl on Home after the place list fetched recommendations', async () => {
+    const recommendation = recommendationModelFactory();
+    recommendation.imageUrl = 'https://photos.example/from-list.jpg';
+    const queryClient = createTestQueryClient();
+    const listRecommendations = new ListRecommendationsSpy([recommendation]);
+    const locationService = new LocationServiceSpy();
+    const navigate = jest.fn();
+    const listPlaces = new ListPlacesSpy(placeListFactory(5));
+
+    const list = renderHookWithClient(
+      () =>
+        usePlaceList({
+          navigate,
+          origin: Origin.Recommendations,
+          listPlaces,
+          listRecommendations,
+          locationService,
+        }),
+      queryClient,
+    );
+    await waitFor(() => {
+      expect(list.result.current.list[0]?.imageUri).toBe(
+        'https://photos.example/from-list.jpg',
+      );
+    });
+    expect(listRecommendations.listCalled).toBe(1);
+    list.unmount();
+
+    const home = renderHookWithClient(
+      () =>
+        useHome({
+          navigate,
+          listPlaces,
+          listRecommendations,
+          locationService,
+        }),
+      queryClient,
+    );
+    await waitFor(() => {
+      expect(home.result.current.recommendations[0]?.imageUrl).toBe(
+        'https://photos.example/from-list.jpg',
+      );
+    });
+    expect(listRecommendations.listCalled).toBe(1);
   });
 
   test('should resolve a save when a cache refetch fails', async () => {

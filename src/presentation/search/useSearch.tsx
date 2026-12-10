@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { LocationService } from '~/domain/protocols';
 import { SearchPlaces } from '~/domain/useCases';
@@ -32,7 +32,6 @@ const useSearch = ({
   const [submitted, setSubmitted] = useState<SearchRequest | null>(null);
   const [searchFailed, setSearchFailed] = useState(false);
   const generationRef = useRef(0);
-  const generation = generationRef.current;
   const request = submitted;
 
   const paged = usePagedServiceQuery<Place>({
@@ -41,6 +40,7 @@ const useSearch = ({
       : placeQueryKeys.searchIdle(),
     enabled: request !== null,
     keepPrevious: true,
+    generationRef,
     fetchPage: (token) => {
       if (!request) {
         return Promise.resolve({ items: [] });
@@ -52,8 +52,18 @@ const useSearch = ({
         token,
       );
     },
-    isCancelled: () => generationRef.current !== generation,
   });
+
+  useEffect(() => {
+    if (!request) {
+      return;
+    }
+    const queryKey = placeQueryKeys.search(request);
+    const state = queryClient.getQueryState(queryKey);
+    if (state?.status === 'error' && state.fetchStatus === 'idle') {
+      void queryClient.refetchQueries({ queryKey, type: 'all' });
+    }
+  }, [queryClient, request]);
 
   const placeList = searchFailed || paged.isInitialError ? [] : paged.items;
 
@@ -86,10 +96,6 @@ const useSearch = ({
         location,
       };
       setSubmitted(nextRequest);
-      const queryKey = placeQueryKeys.search(nextRequest);
-      if (queryClient.getQueryState(queryKey)?.status === 'error') {
-        await queryClient.refetchQueries({ queryKey, type: 'all' });
-      }
     } catch {
       if (nextGeneration !== generationRef.current) {
         return;

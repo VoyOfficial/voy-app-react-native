@@ -41,9 +41,22 @@ export const fetchPagedServicePage = async <T>(
       throw error;
     }
     const retry = await fetchPage(undefined);
-    return {
-      items: retry.items,
-      nextPageToken: nextTokenAfterPage(retry.items, retry.nextPageToken),
-    };
+    if (isCancelled?.()) {
+      throw new PagingSupersededError();
+    }
+    try {
+      return await appendShortPageIfNeeded(retry, fetchPage, isCancelled);
+    } catch (retryError) {
+      if (
+        !(retryError instanceof Error) ||
+        retryError.name !== 'SearchChangedError'
+      ) {
+        throw retryError;
+      }
+      return {
+        items: retry.items,
+        nextPageToken: nextTokenAfterPage(retry.items, retry.nextPageToken),
+      };
+    }
   }
 };

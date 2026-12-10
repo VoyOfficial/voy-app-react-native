@@ -835,7 +835,11 @@ describe('Presentation: useSearch', () => {
     await firstSearch;
     const callsBeforeRepeat = calls.length;
 
-    await result.current.searchTo('Cafe');
+    const repeat = result.current.searchTo('Cafe');
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    await repeat;
     await waitFor(() => {
       expect(result.current.placeList.map((place) => place.title)).toEqual([
         'Short',

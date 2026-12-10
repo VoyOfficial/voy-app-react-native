@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { MutableRefObject, useRef } from 'react';
 import {
   QueryKey,
   keepPreviousData,
@@ -14,6 +14,7 @@ type Props<T> = {
   enabled: boolean;
   fetchPage: (token?: string) => Promise<ServicePage<T>>;
   isCancelled?: () => boolean;
+  generationRef?: MutableRefObject<number>;
   keepPrevious?: boolean;
   staleTime?: number;
 };
@@ -23,6 +24,7 @@ const usePagedServiceQuery = <T>({
   enabled,
   fetchPage,
   isCancelled,
+  generationRef,
   keepPrevious = false,
   staleTime = LIST_STALE_TIME_MS,
 }: Props<T>) => {
@@ -36,12 +38,19 @@ const usePagedServiceQuery = <T>({
     staleTime,
     retry: false,
     placeholderData: keepPrevious ? keepPreviousData : undefined,
-    queryFn: ({ pageParam }) =>
-      fetchPagedServicePage(
+    queryFn: ({ pageParam }) => {
+      const startedAt = generationRef?.current;
+      return fetchPagedServicePage(
         pageParam,
         (token) => fetchPage(token),
-        isCancelled,
-      ),
+        () => {
+          if (generationRef) {
+            return generationRef.current !== startedAt;
+          }
+          return Boolean(isCancelled?.());
+        },
+      );
+    },
     getNextPageParam: (lastPage) => lastPage.nextPageToken,
   });
 
