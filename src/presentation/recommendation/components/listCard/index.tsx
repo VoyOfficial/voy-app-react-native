@@ -12,8 +12,6 @@ import {
   ImageContent,
   Location,
   Rating,
-  Save,
-  SaveBtn,
   Title,
   Wrapper,
   WrapperLine,
@@ -28,7 +26,6 @@ type Props = {
   location: string;
   myDistanceOfLocal: string;
   rating: string;
-  onSaveLocation: () => void;
   showMoreDetails: (place: RecommendationProps) => void;
 };
 
@@ -40,7 +37,6 @@ const ListCard = ({
   myDistanceOfLocal,
   rating,
   imageUrl,
-  onSaveLocation,
   showMoreDetails,
 }: Props) => {
   const theme = useTheme();
@@ -111,14 +107,6 @@ const ListCard = ({
             <Rating testID="rating_id">{rating}</Rating>
           </WrapperLine>
         </ContentWrapper>
-        <SaveBtn
-          testID={`save_location_${index}_id`}
-          accessibilityRole="button"
-          accessibilityLabel={`Salvar ${title}`}
-          onPress={onSaveLocation}
-        >
-          <Save name="save" testID="save_icon_id" />
-        </SaveBtn>
       </Wrapper>
     </Container>
   );

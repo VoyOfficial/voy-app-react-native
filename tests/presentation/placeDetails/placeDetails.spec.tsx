@@ -55,6 +55,16 @@ describe('Presentation: PlaceDetails', () => {
     expect(getByTestId('title_id').props.children).toEqual(title);
   });
 
+  test('should not show a save action', () => {
+    const {
+      sut: { queryByTestId, toJSON },
+    } = makeSut({ title: 'Lago Negro' });
+
+    expect(queryByTestId('save_button_0_id')).toBeNull();
+    expect(queryByTestId('save_icon_id')).toBeNull();
+    expect(JSON.stringify(toJSON())).not.toContain('Salvar');
+  });
+
   test('should show description with success', () => {
     const description = faker.lorem.paragraph();
     const {

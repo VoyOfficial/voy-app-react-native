@@ -16,8 +16,10 @@ jest.mock('../../../../src/presentation/placeList/usePlaceList', () => {
   );
   const mockFn = jest.fn(() => ({
     list: [],
-    favorite: jest.fn(),
     showMoreDetails: jest.fn(),
+    loadMore: jest.fn(),
+    loadingMore: false,
+    hasNextPage: false,
   }));
 
   return {

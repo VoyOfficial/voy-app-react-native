@@ -51,23 +51,6 @@ describe('Presentation: useHome', () => {
     });
   });
 
-  test('should call navigate function correctly when call favorite function', async () => {
-    const {
-      sut: { result },
-      navigateSpy,
-    } = makeSut({});
-
-    await waitFor(() => {
-      expect(result.current.recommendations).not.toEqual([]);
-      expect(result.current.placeList).not.toEqual([]);
-    });
-
-    result.current.favorite();
-
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith('');
-  });
-
   test('should call navigate function correctly when call showMoreDetails function', async () => {
     const {
       sut: { result },

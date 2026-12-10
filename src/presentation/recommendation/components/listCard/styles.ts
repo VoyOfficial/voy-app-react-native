@@ -1,5 +1,4 @@
 import styled from 'styled-components/native';
-import Icon from '../../../assets/fonts/Voy';
 import { ThemeProps } from '../../../theme/theme';
 import { formatShadowCss, formatTextCss } from '../../../theme/tokens';
 
@@ -24,7 +23,6 @@ export const ImageButton = styled.TouchableOpacity``;
 
 export const ContentWrapper = styled.View`
   flex: 1;
-  margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
 `;
 
 export const WrapperTitle = styled.View`
@@ -39,12 +37,6 @@ export const WrapperLine = styled.View`
   margin-top: ${({ theme }: ThemeProps) => theme.spacings.gap.xs}px;
 `;
 
-export const Save = styled(Icon).attrs(({ theme }: ThemeProps) => ({
-  size: 19,
-  color: theme.colors.themeColors.icon.muted,
-  testID: 'save_icon_id',
-}))``;
-
 export const IconWrapper = styled.View`
   margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
 `;
@@ -52,16 +44,6 @@ export const IconWrapper = styled.View`
 export const IconStartWrapper = styled.View`
   margin-left: ${({ theme }: ThemeProps) => theme.spacings.gap.smMd}px;
   margin-right: ${({ theme }: ThemeProps) => theme.spacings.gap.sm}px;
-`;
-
-export const SaveBtn = styled.TouchableOpacity`
-  background-color: ${({ theme }: ThemeProps) =>
-    theme.colors.appColors.surfaceSecondary};
-  border-radius: ${({ theme }: ThemeProps) => theme.radii.iconButton}px;
-  width: ${({ theme }: ThemeProps) => theme.tokens.iconButtonSize}px;
-  height: ${({ theme }: ThemeProps) => theme.tokens.iconButtonSize}px;
-  justify-content: center;
-  align-items: center;
 `;
 
 const RecommendationMetaText = styled.Text`

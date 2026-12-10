@@ -17,7 +17,6 @@ import {
 const Home = ({
   onSeeAll,
   recommendations,
-  favorite,
   placeList,
   showMoreDetails,
   search,
@@ -62,14 +61,12 @@ const Home = ({
               recommendations={recommendations}
               onSeeAll={onSeeAll}
               seeAllBy={Origin.Recommendations}
-              handleSaveLocation={() => {}}
             />
           )}
           {placeList.length > 0 && (
             <DiscoverSection>
               <CardList
                 showSeeAllButton
-                favorite={favorite}
                 placeList={placeList}
                 seeAll={onSeeAll}
                 title="Descobrir"

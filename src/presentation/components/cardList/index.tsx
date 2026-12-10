@@ -33,7 +33,6 @@ type Props = {
   seeAllBy: string;
   seeAll: (by: string) => void;
   placeList: Array<Place>;
-  favorite: () => void;
   showSeeAllButton: boolean;
   showMoreDetails: (place: Place) => void;
   onEndReached?: () => void;
@@ -51,7 +50,6 @@ const CardList = ({
   seeAllBy,
   seeAll,
   placeList,
-  favorite,
   showSeeAllButton,
   showMoreDetails,
   onEndReached,
@@ -187,7 +185,7 @@ const CardList = ({
         data={placeList}
         keyExtractor={(item) => item.id}
         renderItem={({ item, index }) =>
-          factoryListCard(index, item, favorite, showMoreDetails)
+          factoryListCard(index, item, showMoreDetails)
         }
         style={listStyle}
         onLayout={onListLayout}
@@ -209,7 +207,6 @@ const CardList = ({
 const factoryListCard = (
   index: number,
   place: Place,
-  favorite: () => void,
   showMoreDetails: (place: Place) => void,
 ) => {
   return (
@@ -222,7 +219,6 @@ const factoryListCard = (
       myDistanceOfLocal={place.myDistanceOfLocal}
       amountOfReviews={place.amountOfReviews}
       rating={place.rating}
-      favorite={favorite}
       showMoreDetails={showMoreDetails}
     />
   );
