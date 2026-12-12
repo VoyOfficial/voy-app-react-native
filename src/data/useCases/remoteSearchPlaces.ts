@@ -9,6 +9,7 @@ import {
   buildUrlWithQuery,
   mapApiNearbyPlaceToSearchPlaceModel,
   mapNearbyPlacesResponse,
+  throwIfSearchChanged,
 } from '../helpers';
 
 export default class RemoteSearchPlaces implements SearchPlaces {
@@ -29,6 +30,8 @@ export default class RemoteSearchPlaces implements SearchPlaces {
       url: urlWithParams,
       body: { types: types, ordination: ordination },
     });
+
+    throwIfSearchChanged(response.statusCode, response.body);
 
     switch (response.statusCode) {
       case HttpStatusCode.ok: {

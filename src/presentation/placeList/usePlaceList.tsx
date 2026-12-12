@@ -3,9 +3,12 @@ import { Routes } from '~/main/navigation';
 import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
 import { Place } from '../components/cardList';
+import { RecommendationProps } from '../recommendation/components/listRecommendation';
 import { GenericObject } from '../../main/types/genericObject';
-import { appendShortPageIfNeeded, nextTokenAfterPage } from '../helpers/paging';
-import getPlacesByOrigin from './helpers/getPlacesByOrigin';
+import { placeQueryKeys, usePagedServiceQuery } from '../cache';
+import getPlacesByOrigin, {
+  RecommendationsMapper,
+} from './helpers/getPlacesByOrigin';
 import { Origin } from './origin';
 
 export { Origin };
@@ -28,6 +31,8 @@ type Props = {
 
 type UserLocation = { lat: string; long: string };
 
+const emptyLocation: UserLocation = { lat: '', long: '' };
+
 const usePlaceList = ({
   navigate,
   origin,
@@ -35,69 +40,59 @@ const usePlaceList = ({
   listPlaces,
   locationService,
 }: Props): PlaceListViewModel => {
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasNextPage, setHasNextPage] = useState(false);
-  const nextPageTokenRef = useRef<string | undefined>(undefined);
-  const loadingMoreRef = useRef(false);
-  const locationRef = useRef<UserLocation>({ lat: '', long: '' });
+  const [location, setLocation] = useState<UserLocation | null>(null);
   const mountedRef = useRef(true);
+  const currentLocation = location ?? emptyLocation;
 
   useEffect(() => {
     mountedRef.current = true;
-    getPlaces();
+    const loadLocation = async () => {
+      const userLocation = await getUserLocation();
+      if (!mountedRef.current) {
+        return;
+      }
+      setLocation(userLocation);
+    };
+    loadLocation();
     return () => {
       mountedRef.current = false;
     };
   }, []);
 
-  const getPlaces = async () => {
-    try {
-      const userLocation = await getUserLocation();
-      if (!mountedRef.current) {
-        return;
-      }
-      locationRef.current = userLocation;
-      const response = await getPlacesByOrigin(
-        origin,
+  const placesPaged = usePagedServiceQuery<Place>({
+    queryKey: placeQueryKeys.list(Origin.Places, currentLocation),
+    enabled: location !== null && origin === Origin.Places,
+    fetchPage: (token) =>
+      getPlacesByOrigin(
+        Origin.Places,
         listRecommendations,
         listPlaces,
-        userLocation,
-      );
+        currentLocation,
+        token,
+      ),
+    isCancelled: () => !mountedRef.current,
+  });
 
-      if (!mountedRef.current) {
-        return;
-      }
+  const recommendationsPaged = usePagedServiceQuery<RecommendationProps>({
+    queryKey: placeQueryKeys.list(Origin.Recommendations, currentLocation),
+    enabled: location !== null && origin === Origin.Recommendations,
+    fetchPage: async (token) => {
+      const response = await listRecommendations.list(currentLocation, token);
+      return {
+        items: response.items,
+        nextPageToken: response.nextPageToken,
+      };
+    },
+    isCancelled: () => !mountedRef.current,
+  });
 
-      const paged = await appendShortPageIfNeeded(
-        response,
-        (token) =>
-          getPlacesByOrigin(
-            origin,
-            listRecommendations,
-            listPlaces,
-            userLocation,
-            token,
-          ),
-        () => !mountedRef.current,
-      );
-
-      if (!mountedRef.current) {
-        return;
-      }
-
-      nextPageTokenRef.current = paged.nextPageToken;
-      setHasNextPage(Boolean(paged.nextPageToken));
-      setPlaces(paged.items);
-    } catch {
-      if (!mountedRef.current) {
-        return;
-      }
-      nextPageTokenRef.current = undefined;
-      setHasNextPage(false);
-      setPlaces([]);
-    }
-  };
+  const active =
+    origin === Origin.Recommendations ? recommendationsPaged : placesPaged;
+  const list = active.isInitialError
+    ? []
+    : origin === Origin.Recommendations
+    ? new RecommendationsMapper(recommendationsPaged.items).toPlaces()
+    : placesPaged.items;
 
   const getUserLocation = async (): Promise<UserLocation> => {
     try {
@@ -107,43 +102,7 @@ const usePlaceList = ({
         long: coordinates.longitude.toString(),
       };
     } catch (error) {
-      return { lat: '', long: '' };
-    }
-  };
-
-  const loadMore = async () => {
-    const token = nextPageTokenRef.current;
-    if (!token || loadingMoreRef.current) return;
-
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
-
-    try {
-      const response = await getPlacesByOrigin(
-        origin,
-        listRecommendations,
-        listPlaces,
-        locationRef.current,
-        token,
-      );
-      if (!mountedRef.current) {
-        return;
-      }
-      const nextToken = nextTokenAfterPage(
-        response.items,
-        response.nextPageToken,
-      );
-      nextPageTokenRef.current = nextToken;
-      setHasNextPage(Boolean(nextToken));
-      if (response.items.length > 0) {
-        setPlaces((prev) => [...prev, ...response.items]);
-      }
-    } catch {
-    } finally {
-      if (mountedRef.current) {
-        loadingMoreRef.current = false;
-        setLoadingMore(false);
-      }
+      return emptyLocation;
     }
   };
 
@@ -152,11 +111,11 @@ const usePlaceList = ({
   };
 
   return {
-    list: places,
+    list,
     showMoreDetails,
-    loadMore,
-    loadingMore,
-    hasNextPage,
+    loadMore: active.loadMore,
+    loadingMore: active.loadingMore,
+    hasNextPage: location !== null && active.hasNextPage,
   };
 };
 

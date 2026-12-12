@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ListPlaces, ListRecommendations } from '~/domain/useCases';
 import { LocationService } from '~/domain/protocols';
+import { placeQueryKeys, usePagedServiceQuery } from '../cache';
 import { RecommendationProps } from '../recommendation/components/listRecommendation';
 import { Place } from '../components/cardList';
+import { Origin } from '../placeList/origin';
 
 export type HomeViewModel = {
   onSeeAll: (by: string) => void;
@@ -24,32 +26,47 @@ type Props = {
   locationService: LocationService;
 };
 
+type UserLocation = { lat: string; long: string };
+
+const emptyLocation: UserLocation = { lat: '', long: '' };
+
 const useHome = ({
   navigate,
   listRecommendations,
   listPlaces,
   locationService,
 }: Props): HomeViewModel => {
-  const [recommendations, setRecommendations] = useState<
-    Array<RecommendationProps>
-  >([]);
-  const [placeList, setPlaceList] = useState<Array<Place>>([]);
-  const [finding, setFinding] = useState(true);
   const [locationError, setLocationError] = useState(false);
-  const [userLocation, setUserLocation] = useState<{
-    lat: string;
-    long: string;
-  } | null>(null);
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const location = userLocation ?? emptyLocation;
 
   useEffect(() => {
     getUserLocation();
   }, []);
 
-  useEffect(() => {
-    if (userLocation) {
-      getLists();
-    }
-  }, [userLocation]);
+  const placesQuery = usePagedServiceQuery<Place>({
+    queryKey: placeQueryKeys.list(Origin.Places, location),
+    enabled: userLocation !== null,
+    fetchPage: async (token) => {
+      const response = await listPlaces.list(location, token);
+      return {
+        items: response.items,
+        nextPageToken: response.nextPageToken,
+      };
+    },
+  });
+
+  const recommendationsQuery = usePagedServiceQuery<RecommendationProps>({
+    queryKey: placeQueryKeys.list(Origin.Recommendations, location),
+    enabled: userLocation !== null,
+    fetchPage: async (token) => {
+      const response = await listRecommendations.list(location, token);
+      return {
+        items: response.items,
+        nextPageToken: response.nextPageToken,
+      };
+    },
+  });
 
   const getUserLocation = async () => {
     try {
@@ -61,46 +78,19 @@ const useHome = ({
       setLocationError(false);
     } catch (error) {
       setLocationError(true);
-      setUserLocation({
-        lat: '',
-        long: '',
-      });
+      setUserLocation(emptyLocation);
     }
   };
 
-  const getLists = async () => {
-    if (!userLocation) return;
-
-    setFinding(true);
-    await getRecommendations();
-    await getPlaces();
-    setFinding(false);
-  };
+  const placeList = placesQuery.items;
+  const recommendations = recommendationsQuery.items;
+  const finding =
+    userLocation === null ||
+    placesQuery.isPending ||
+    recommendationsQuery.isPending;
 
   const onSeeAll = (by: string) => {
     navigate('PlaceList', { by });
-  };
-
-  const getRecommendations = async () => {
-    if (!userLocation) return;
-
-    try {
-      const response = await listRecommendations.list(userLocation);
-      setRecommendations(response.items);
-    } catch (error) {
-      setRecommendations([]);
-    }
-  };
-
-  const getPlaces = async () => {
-    if (!userLocation) return;
-
-    try {
-      const response = await listPlaces.list(userLocation);
-      setPlaceList(response.items);
-    } catch (error) {
-      setPlaceList([]);
-    }
   };
 
   const showMoreDetails = (place: Place | RecommendationProps) => {
@@ -119,11 +109,15 @@ const useHome = ({
   }, [locationError, finding, placeList, recommendations]);
 
   const tryGetListAgain = async () => {
-    if (locationError) {
+    if (locationError || !userLocation) {
       await getUserLocation();
       return;
     }
-    await getLists();
+
+    await Promise.allSettled([
+      placesQuery.refetch(),
+      recommendationsQuery.refetch(),
+    ]);
   };
 
   return {

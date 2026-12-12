@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { LocationService } from '~/domain/protocols';
 import { SearchPlaces } from '~/domain/useCases';
-import { FilterParam } from '~/domain/params';
 import { Routes } from '~/main/navigation';
 import { GenericObject } from '../../main/types/genericObject';
 import { Place } from '../components/cardList';
-import { appendShortPageIfNeeded, nextTokenAfterPage } from '../helpers/paging';
+import { SearchRequest, placeQueryKeys, usePagedServiceQuery } from '../cache';
 import FilterModel from './model/Filter';
 import { SearchViewModel } from './search';
 
@@ -17,11 +17,6 @@ type Props = {
   navigate: (routeName: string, params?: GenericObject | undefined) => void;
 };
 
-type SubmittedSearch = {
-  place: string;
-  filterParam: FilterParam;
-};
-
 type UserLocation = { lat: string; long: string };
 
 const useSearch = ({
@@ -31,16 +26,46 @@ const useSearch = ({
   goBack,
   navigate,
 }: Props): SearchViewModel => {
+  const queryClient = useQueryClient();
   const [showFilterOptions, setShowFilterOptions] = useState(false);
   const [searchValue, setSearchValue] = useState('');
-  const [placeList, setPlaceList] = useState<Array<Place>>([]);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasNextPage, setHasNextPage] = useState(false);
-  const nextPageTokenRef = useRef<string | undefined>(undefined);
-  const loadingMoreRef = useRef(false);
-  const submittedSearchRef = useRef<SubmittedSearch | null>(null);
-  const searchGenerationRef = useRef(0);
-  const locationRef = useRef<UserLocation>({ lat: '', long: '' });
+  const [submitted, setSubmitted] = useState<SearchRequest | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const generationRef = useRef(0);
+  const request = submitted;
+
+  const paged = usePagedServiceQuery<Place>({
+    queryKey: request
+      ? placeQueryKeys.search(request)
+      : placeQueryKeys.searchIdle(),
+    enabled: request !== null,
+    keepPrevious: true,
+    generationRef,
+    fetchPage: (token) => {
+      if (!request) {
+        return Promise.resolve({ items: [] });
+      }
+      return searchPlaces.search(
+        request.place,
+        request.filterParam,
+        request.location,
+        token,
+      );
+    },
+  });
+
+  useEffect(() => {
+    if (!request) {
+      return;
+    }
+    const queryKey = placeQueryKeys.search(request);
+    const state = queryClient.getQueryState(queryKey);
+    if (state?.status === 'error' && state.fetchStatus === 'idle') {
+      void queryClient.refetchQueries({ queryKey, type: 'all' });
+    }
+  }, [queryClient, request]);
+
+  const placeList = searchFailed || paged.isInitialError ? [] : paged.items;
 
   const filter = () => {
     setShowFilterOptions(!showFilterOptions);
@@ -51,84 +76,32 @@ const useSearch = ({
   };
 
   const searchTo = async (value: string) => {
+    const nextGeneration = ++generationRef.current;
     const filterParam = filterModel.toFilterParam();
-    const generation = ++searchGenerationRef.current;
-    nextPageTokenRef.current = undefined;
-    loadingMoreRef.current = false;
-    setLoadingMore(false);
-    setHasNextPage(false);
 
     try {
       const coordinates = await locationService.getCurrentPosition();
-      const location = {
+      if (nextGeneration !== generationRef.current) {
+        return;
+      }
+
+      const location: UserLocation = {
         lat: coordinates.latitude.toString(),
         long: coordinates.longitude.toString(),
       };
-      const result = await searchPlaces.search(value, filterParam, location);
-
-      if (generation !== searchGenerationRef.current) {
-        return;
-      }
-
-      const paged = await appendShortPageIfNeeded(
-        result,
-        (token) => searchPlaces.search(value, filterParam, location, token),
-        () => generation !== searchGenerationRef.current,
-      );
-
-      if (generation !== searchGenerationRef.current) {
-        return;
-      }
-
-      locationRef.current = location;
-      submittedSearchRef.current = { place: value, filterParam };
-      nextPageTokenRef.current = paged.nextPageToken;
-      setHasNextPage(Boolean(paged.nextPageToken));
-      setPlaceList(paged.items);
+      setSearchFailed(false);
+      const nextRequest: SearchRequest = {
+        place: value,
+        filterParam,
+        location,
+      };
+      setSubmitted(nextRequest);
     } catch {
-      if (generation !== searchGenerationRef.current) {
+      if (nextGeneration !== generationRef.current) {
         return;
       }
-      submittedSearchRef.current = null;
-      nextPageTokenRef.current = undefined;
-      setHasNextPage(false);
-      setPlaceList([]);
-    }
-  };
-
-  const loadMore = async () => {
-    const token = nextPageTokenRef.current;
-    const submitted = submittedSearchRef.current;
-    if (!token || !submitted || loadingMoreRef.current) return;
-
-    const generation = searchGenerationRef.current;
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
-
-    try {
-      const result = await searchPlaces.search(
-        submitted.place,
-        submitted.filterParam,
-        locationRef.current,
-        token,
-      );
-
-      if (generation !== searchGenerationRef.current) {
-        return;
-      }
-
-      const nextToken = nextTokenAfterPage(result.items, result.nextPageToken);
-      nextPageTokenRef.current = nextToken;
-      setHasNextPage(Boolean(nextToken));
-      if (result.items.length > 0) {
-        setPlaceList((prev) => [...prev, ...result.items]);
-      }
-    } catch {
-    } finally {
-      if (generation === searchGenerationRef.current) {
-        loadingMoreRef.current = false;
-        setLoadingMore(false);
-      }
+      setSubmitted(null);
+      setSearchFailed(true);
     }
   };
 
@@ -144,9 +117,10 @@ const useSearch = ({
     changeSearch,
     filter,
     goBack: back,
-    loadMore,
-    loadingMore,
-    hasNextPage,
+    loadMore: paged.loadMore,
+    loadingMore: paged.loadingMore,
+    hasNextPage:
+      request !== null && !searchFailed && paged.isFetched && paged.hasNextPage,
     placeList,
     searchTo,
     searchValue,

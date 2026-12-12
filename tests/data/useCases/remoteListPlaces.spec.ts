@@ -1,4 +1,8 @@
-import { NoPermissionError, UnexpectedError } from '~/data/errors';
+import {
+  NoPermissionError,
+  SearchChangedError,
+  UnexpectedError,
+} from '~/data/errors';
 import { HttpStatusCode } from '~/data/http';
 import { RemoteListPlaces } from '~/data/useCases';
 import { makeNextPageToken, makeUrl } from '../helpers/testFactories';
@@ -83,6 +87,18 @@ describe('Data: RemoteListPlaces', () => {
     const promise = sut.list({ long: '', lat: '' });
 
     await expect(promise).rejects.toThrow(UnexpectedError);
+  });
+
+  test('should throw SearchChangedError when a page token is reused for another search', async () => {
+    const { sut, httpClient } = makeSut();
+    httpClient.response = {
+      statusCode: HttpStatusCode.badRequest,
+      body: { message: 'search changed' },
+    };
+
+    const promise = sut.list({ lat: '0', long: '0' }, 'stale-token');
+
+    await expect(promise).rejects.toThrow(SearchChangedError);
   });
 
   test('Should return a list of places if HttpClient returns 200', async () => {

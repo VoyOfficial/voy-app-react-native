@@ -1,7 +1,8 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 import { faker } from '@faker-js/faker';
 import { GetPlaceDetails } from '~/domain/useCases';
 import { PlaceDetailsModel } from '~/domain/models';
+import { renderHookWithQueryClient as renderHook } from '../helpers/queryClientWrapper';
 import { usePlaceDetails } from '../../../src/presentation/placeDetails';
 
 jest.useFakeTimers();
@@ -246,6 +247,20 @@ describe('Presentation: usePlaceDetails', () => {
     });
   });
 
+  test('should preserve a distance that is already written as a label', async () => {
+    const getPlaceDetails = new GetPlaceDetailsSpy();
+    getPlaceDetails.placeDetails.distance = 'a 4km';
+
+    const { result } = makeSut({
+      id: '',
+      getPlaceDetails,
+    });
+
+    await waitFor(() => {
+      expect(result.current.myDistanceOfLocal).toEqual('a 4km');
+    });
+  });
+
   test('should keep distance empty when api and initial place have no distance', async () => {
     const getPlaceDetails = new GetPlaceDetailsSpy();
     getPlaceDetails.placeDetails.distance = '';
@@ -305,8 +320,10 @@ describe('Presentation: usePlaceDetails', () => {
       const { result } = makeSut({ id: '', getPlaceDetails });
 
       await waitFor(() => {
-        result.current.tryGetPlaceDetailsAgain();
+        expect(result.current.finding).toEqual(false);
       });
+
+      await result.current.tryGetPlaceDetailsAgain();
 
       expect(getPlaceDetails.getCalled).toEqual(2);
     });
@@ -345,21 +362,38 @@ describe('Presentation: usePlaceDetails', () => {
       });
     });
 
-    test('should set finding to true and then back to false when calling tryGetPlaceDetailsAgain', async () => {
+    test('should keep the loaded place on screen while retrying', async () => {
       const { result } = makeSut({ id: '' });
 
       await waitFor(() => {
         expect(result.current.finding).toBe(false);
+        expect(result.current.title).not.toEqual('');
       });
 
-      await waitFor(() => {
-        result.current.tryGetPlaceDetailsAgain();
-        expect(result.current.finding).toBe(true);
-      });
+      const title = result.current.title;
+      const pending = result.current.tryGetPlaceDetailsAgain();
+      expect(result.current.finding).toBe(false);
+      expect(result.current.title).toEqual(title);
+      await pending;
+    });
+
+    test('should keep the cached place when a refetch fails', async () => {
+      const getPlaceDetails = new GetPlaceDetailsSpy();
+      const { result } = makeSut({ id: 'place-1', getPlaceDetails });
 
       await waitFor(() => {
         expect(result.current.finding).toBe(false);
+        expect(result.current.title).toEqual(
+          getPlaceDetails.placeDetails.title,
+        );
       });
+
+      getPlaceDetails.completeGetWithError('refetch failed');
+      await result.current.tryGetPlaceDetailsAgain();
+
+      expect(result.current.finding).toBe(false);
+      expect(result.current.error).toBe(false);
+      expect(result.current.title).toEqual(getPlaceDetails.placeDetails.title);
     });
   });
 });

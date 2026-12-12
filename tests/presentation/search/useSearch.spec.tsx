@@ -1,9 +1,10 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 import { SearchPlaces } from '~/domain/useCases';
 import { PaginatedResult, SearchPlaceModel } from '~/domain/models';
 import { FilterParam, Location } from '~/domain/params';
 import { Filter, Ordination } from '~/domain/enums';
 import { Coordinates, LocationService } from '~/domain/protocols';
+import { renderHookWithQueryClient as renderHook } from '../helpers/queryClientWrapper';
 import placeListFactory from '../helpers/placeListFactory';
 import FilterModel from '../../../src/presentation/search/model/Filter';
 import { useSearch } from '../../../src/presentation/search';
@@ -144,7 +145,9 @@ describe('Presentation: useSearch', () => {
     await result.current.searchTo('Malbec');
 
     expect(locationService.called).toBe(true);
-    expect(searchPlaces.place).toEqual('Malbec');
+    await waitFor(() => {
+      expect(searchPlaces.place).toEqual('Malbec');
+    });
     expect(searchPlaces.nextPageToken).toBeUndefined();
     expect(searchPlaces.filterParam).toEqual(filterParam);
     expect(searchPlaces.location).toEqual({
@@ -240,7 +243,9 @@ describe('Presentation: useSearch', () => {
 
     await result.current.searchTo('cafe');
 
-    expect(tokensSeen).toEqual([undefined, 'page-2']);
+    await waitFor(() => {
+      expect(tokensSeen).toEqual([undefined, 'page-2']);
+    });
     // Prefetch must run before any list commit — mirrors Maestro needing title_2
     // without a scrollable FlatList.
     expect(listLengthWhenCalled).toEqual([0, 0]);
@@ -318,7 +323,9 @@ describe('Presentation: useSearch', () => {
     const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
 
     await result.current.searchTo('Malbec');
-    expect(searchPlaces.callCount).toBe(1);
+    await waitFor(() => {
+      expect(searchPlaces.callCount).toBe(1);
+    });
 
     await result.current.loadMore();
 
@@ -608,9 +615,11 @@ describe('Presentation: useSearch', () => {
 
     await result.current.searchTo('Malbec');
 
-    expect(searchPlaces.filterParam).toEqual({
-      ordination: Ordination.MostRated,
-      types: [],
+    await waitFor(() => {
+      expect(searchPlaces.filterParam).toEqual({
+        ordination: Ordination.MostRated,
+        types: [],
+      });
     });
   });
 
@@ -651,9 +660,11 @@ describe('Presentation: useSearch', () => {
 
     await result.current.searchTo('Malbec');
 
-    expect(searchPlaces.filterParam).toEqual({
-      ordination: Ordination.MostCommented,
-      types: [Filter.Hotels, Filter.NightLife],
+    await waitFor(() => {
+      expect(searchPlaces.filterParam).toEqual({
+        ordination: Ordination.MostCommented,
+        types: [Filter.Hotels, Filter.NightLife],
+      });
     });
   });
 
@@ -671,5 +682,174 @@ describe('Presentation: useSearch', () => {
 
     expect(searchPlaces.place).toEqual('');
     expect(searchPlaces.filterParam).toBeUndefined();
+  });
+
+  test('should not request another page before a search is submitted', async () => {
+    const searchPlaces = new SearchPlacesFake();
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.loadMore();
+
+    expect(searchPlaces.callCount).toBe(0);
+    expect(result.current.placeList).toEqual([]);
+  });
+
+  test('should ignore a slow search that finishes after a newer one', async () => {
+    const slowPage = placeListFactory(5).map((item) => ({
+      ...item,
+      isSaved: true,
+      title: 'Slow',
+    }));
+    const fastPage = placeListFactory(3).map((item) => ({
+      ...item,
+      isSaved: true,
+      title: 'Fast',
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    let resolveSlow:
+      | ((value: PaginatedResult<SearchPlaceModel>) => void)
+      | undefined;
+
+    searchPlaces.search = async (
+      place,
+      filterParam,
+      location,
+      nextPageToken,
+    ) => {
+      searchPlaces.place = place;
+      searchPlaces.filterParam = filterParam;
+      searchPlaces.location = location;
+      searchPlaces.nextPageToken = nextPageToken;
+      searchPlaces.callCount += 1;
+      if (place === 'Slow') {
+        return new Promise((resolve) => {
+          resolveSlow = resolve;
+        });
+      }
+      return { items: fastPage };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+    const slowSearch = result.current.searchTo('Slow');
+
+    await waitFor(() => {
+      expect(searchPlaces.place).toEqual('Slow');
+    });
+
+    await result.current.searchTo('Fast');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(3);
+    });
+
+    if (resolveSlow) {
+      resolveSlow({ items: slowPage, nextPageToken: 'stale' });
+    }
+    await slowSearch;
+
+    expect(result.current.placeList.map((place) => place.title)).toEqual([
+      'Fast',
+      'Fast',
+      'Fast',
+    ]);
+  });
+
+  test('should clear the list when the search service fails and retry that search', async () => {
+    let calls = 0;
+    const searchPlaces = new SearchPlacesFake();
+    searchPlaces.search = async () => {
+      calls += 1;
+      throw new Error('search down');
+    };
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+
+    await result.current.searchTo('Malbec');
+
+    await waitFor(() => {
+      expect(calls).toBe(1);
+      expect(result.current.placeList).toEqual([]);
+    });
+
+    await result.current.searchTo('Malbec');
+
+    await waitFor(() => {
+      expect(calls).toBe(2);
+      expect(result.current.placeList).toEqual([]);
+    });
+  });
+
+  test('should refetch a superseded search instead of showing its short page', async () => {
+    const firstPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+      title: 'Short',
+    }));
+    const extraPage = placeListFactory(2).map((item) => ({
+      ...item,
+      isSaved: true,
+      title: 'Extra',
+    }));
+    const otherPage = placeListFactory(3).map((item) => ({
+      ...item,
+      isSaved: true,
+      title: 'Other',
+    }));
+    const searchPlaces = new SearchPlacesFake();
+    let releasePrefetch: (() => void) | undefined;
+    let heldPrefetch = false;
+    const calls: Array<string | undefined> = [];
+
+    searchPlaces.search = async (
+      place,
+      _filterParam,
+      _location,
+      nextPageToken,
+    ) => {
+      calls.push(`${place}:${nextPageToken ?? ''}`);
+      searchPlaces.callCount += 1;
+      if (place === 'Other') {
+        return { items: otherPage };
+      }
+      if (nextPageToken && !heldPrefetch) {
+        heldPrefetch = true;
+        await new Promise<void>((resolve) => {
+          releasePrefetch = resolve;
+        });
+      }
+      if (nextPageToken) {
+        return { items: extraPage };
+      }
+      return { items: firstPage, nextPageToken: 'page-2' };
+    };
+
+    const { result } = renderHook(() => useSearch(makeProps({ searchPlaces })));
+    const firstSearch = result.current.searchTo('Cafe');
+    await waitFor(() => {
+      expect(calls).toContain('Cafe:page-2');
+    });
+
+    await result.current.searchTo('Other');
+    await waitFor(() => {
+      expect(result.current.placeList).toHaveLength(3);
+    });
+    releasePrefetch?.();
+    await firstSearch;
+    const callsBeforeRepeat = calls.length;
+
+    const repeat = result.current.searchTo('Cafe');
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    await repeat;
+    await waitFor(() => {
+      expect(result.current.placeList.map((place) => place.title)).toEqual([
+        'Short',
+        'Short',
+        'Extra',
+        'Extra',
+      ]);
+    });
+    expect(calls.length).toBeGreaterThan(callsBeforeRepeat);
+    expect(calls.filter((call) => call === 'Cafe:')).toHaveLength(2);
+    expect(calls.filter((call) => call === 'Cafe:page-2')).toHaveLength(2);
   });
 });

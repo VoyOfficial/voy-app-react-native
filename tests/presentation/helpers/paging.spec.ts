@@ -76,21 +76,38 @@ describe('presentation helpers: paging', () => {
     expect(result.nextPageToken).toEqual('page-2');
   });
 
-  test('appendShortPageIfNeeded aborts merge when stale', async () => {
+  test('appendShortPageIfNeeded rejects when the request is superseded', async () => {
     const fetchNext = jest.fn(async () => ({
       items: [{ id: '3' }],
     }));
 
-    const result = await appendShortPageIfNeeded(
-      {
-        items: [{ id: '1' }, { id: '2' }],
-        nextPageToken: 'page-2',
-      },
-      fetchNext,
-      () => true,
-    );
+    await expect(
+      appendShortPageIfNeeded(
+        {
+          items: [{ id: '1' }, { id: '2' }],
+          nextPageToken: 'page-2',
+        },
+        fetchNext,
+        () => true,
+      ),
+    ).rejects.toThrow('Paging request was superseded');
+  });
 
-    expect(result.items).toEqual([{ id: '1' }, { id: '2' }]);
-    expect(result.nextPageToken).toEqual('page-2');
+  test('appendShortPageIfNeeded rethrows search changed', async () => {
+    const searchChanged = new Error('search changed');
+    searchChanged.name = 'SearchChangedError';
+    const fetchNext = jest.fn(async () => {
+      throw searchChanged;
+    });
+
+    await expect(
+      appendShortPageIfNeeded(
+        {
+          items: [{ id: '1' }, { id: '2' }],
+          nextPageToken: 'page-2',
+        },
+        fetchNext,
+      ),
+    ).rejects.toBe(searchChanged);
   });
 });

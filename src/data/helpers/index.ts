@@ -4,3 +4,4 @@ export * from './formatShortLocation';
 export * from './mapApiNearbyPlace';
 export * from './mapNearbyPlacesResponse';
 export * from './mapReviewProfilePhotos';
+export * from './throwIfSearchChanged';

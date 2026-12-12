@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { GetPlaceDetails } from '~/domain/useCases';
+import { DETAILS_STALE_TIME_MS, placeQueryKeys } from '../cache';
 import { PlaceDetailsViewModel } from './placeDetails';
 
 type InitialPlaceDetails = {
@@ -63,43 +65,43 @@ const usePlaceDetails = ({
 }: Props): PlaceDetailsViewModel => {
   const [backgroundImage, setBackgroundImage] = useState('');
   const [isOpenImagesGallery, setIsOpenImagesGallery] = useState(false);
-  const [placeDetails, setPlaceDetails] =
-    useState<PlaceDetails>(emptyPlaceDetails);
-  const [galleryImages, setGalleryImages] = useState<Array<string>>([]);
-  const [finding, setFinding] = useState(true);
 
-  useEffect(() => {
-    updatePlaceDetails();
-  }, []);
+  const detailsQuery = useQuery({
+    queryKey: placeQueryKeys.detail(id),
+    staleTime: DETAILS_STALE_TIME_MS,
+    retry: false,
+    queryFn: () => getPlaceDetails.get(id),
+  });
 
-  const updatePlaceDetails = async () => {
-    try {
-      setFinding(true);
-      const response = await getPlaceDetails.get(id);
-      const distance =
-        response.distance || initialPlace?.myDistanceOfLocal || '';
-      const location = response.location || initialPlace?.location || '';
+  const finding = detailsQuery.isPending && detailsQuery.isFetching;
+  const response = detailsQuery.data;
 
-      setPlaceDetails({
+  const placeDetails: PlaceDetails = response
+    ? {
         amountOfReviews: response.amountOfReviews + ' avaliações',
         businessHoursSummary: 'Diariamente - Acesso livre (24 horas)',
         contact: response.contact,
         description: response.description,
-        myDistanceOfLocal: formatDistanceLabel(distance),
+        myDistanceOfLocal: formatDistanceLabel(
+          response.distance || initialPlace?.myDistanceOfLocal || '',
+        ),
         fullLocation: response.fullLocation,
-        location,
+        location: response.location || initialPlace?.location || '',
         photoOfReviewProfiles: response.photoOfReviewProfiles,
         rating: response.rating + '/5',
         title: response.title,
-      });
-      setGalleryImages(response.gallerySummaryImages);
-      setBackgroundImage(response.gallerySummaryImages[0] || '');
-    } catch (error) {
-      setPlaceDetails(emptyPlaceDetails);
-    } finally {
-      setFinding(false);
+      }
+    : emptyPlaceDetails;
+  const galleryImages = response?.gallerySummaryImages ?? [];
+
+  useEffect(() => {
+    if (!response) {
+      return;
     }
-  };
+    setBackgroundImage(
+      (current) => current || response.gallerySummaryImages[0] || '',
+    );
+  }, [response]);
 
   const pressSummaryImageFromGallery = (
     image: string,
@@ -118,17 +120,12 @@ const usePlaceDetails = ({
     setIsOpenImagesGallery(false);
   };
 
-  const placeDetailsAreEmpty = useCallback((): boolean => {
-    return !!(placeDetails === emptyPlaceDetails);
-  }, [placeDetails]);
-
   const getError = useCallback(() => {
-    const response = !!(placeDetailsAreEmpty() && !finding);
-    return response;
-  }, [placeDetailsAreEmpty, finding]);
+    return detailsQuery.isError && response === undefined && !finding;
+  }, [detailsQuery.isError, response, finding]);
 
   const tryGetPlaceDetailsAgain = async () => {
-    await updatePlaceDetails();
+    await detailsQuery.refetch();
   };
 
   return {

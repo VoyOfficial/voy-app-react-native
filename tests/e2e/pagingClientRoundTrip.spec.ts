@@ -5,7 +5,7 @@
  */
 import http from 'http';
 import { AddressInfo } from 'net';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 import { AxiosAdapter } from '~/infra/http';
 import {
   RemoteListPlaces,
@@ -20,6 +20,7 @@ import FilterModel from '../../src/presentation/search/model/Filter';
 import usePlaceList, {
   Origin,
 } from '../../src/presentation/placeList/usePlaceList';
+import { renderHookWithQueryClient as renderHook } from '../presentation/helpers/queryClientWrapper';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 const { createServer, BASE } = require('../../e2e/mock/server.js');
