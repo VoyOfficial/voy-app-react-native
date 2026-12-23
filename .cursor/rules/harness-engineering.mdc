@@ -150,7 +150,7 @@ Ao finalizar a task (normalmente abertura de PR):
 
 Sempre ligado: somente `harness-workflow.mdc`.
 
-No glob `src/**/*.{ts,tsx,js,jsx}`: `voy-app.mdc`, `code-conventions.mdc`.
+No glob `{src,tests}/**/*.{ts,tsx,js,jsx}`: `voy-app.mdc`, `code-conventions.mdc`.
 
 No feedforward de implementacao e feature nova: `architecture.mdc`, `solid-principles.mdc`, `testing-workflow.mdc`, `definition-of-done.mdc`.
 

@@ -14,7 +14,7 @@ O agente paga contexto de implementacao so quando vai implementar. Gates de qual
 ## Carga
 
 - Unico always-on: `.cursor/rules/harness-workflow.mdc`.
-- Glob de `src/**/*.{ts,tsx,js,jsx}`: `voy-app.mdc` e `code-conventions.mdc`.
+- Glob de `{src,tests}/**/*.{ts,tsx,js,jsx}`: `voy-app.mdc` e `code-conventions.mdc`.
 - `architecture.mdc` e `solid-principles.mdc` carregam no feedforward de implementacao e em feature nova.
 - Startup le branch e `CURRENT_WORK.md` se existir. Nao le sessao, grafo nem `CONTEXT.md`.
 - Feedforward usa recorte de Work Item, sessao mais recente, grafo e glossario.

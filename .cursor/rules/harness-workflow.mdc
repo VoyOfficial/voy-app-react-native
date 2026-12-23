@@ -39,7 +39,7 @@ Desenhar fluxo, camadas, arquivos e testes antes da primeira edicao.
 
 ## Carga
 
-- Glob `src/**/*.{ts,tsx,js,jsx}`: somente `voy-app.mdc` e `code-conventions.mdc`.
+- Glob `{src,tests}/**/*.{ts,tsx,js,jsx}`: somente `voy-app.mdc` e `code-conventions.mdc`.
 - Feedforward de implementacao e feature nova: `architecture.mdc`, `solid-principles.mdc`, `testing-workflow.mdc`, `definition-of-done.mdc`.
 - Sob demanda: demais rules, skills e subagentes.
 

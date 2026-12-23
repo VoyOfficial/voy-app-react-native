@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULES = ROOT / ".cursor" / "rules"
-SOURCE_GLOB = "src/**/*.{ts,tsx,js,jsx}"
+SOURCE_GLOB = '"{src,tests}/**/*.{ts,tsx,js,jsx}"'
 
 CEILINGS = {
     "architecture.mdc": 4000,

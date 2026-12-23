@@ -14,7 +14,7 @@ Load mode, not missing gates. Implementation context was paid on turns that neve
 
 ## Solution
 
-One always-on summary points at the detailed workflow. Source edits load only the playbook and conventions. Architecture and SOLID load at feedforward. Feedforward excerpts session, graph, and glossary instead of reading those files in full. Long rules keep their commands and policy in shorter text.
+One always-on summary points at the detailed workflow. Edits under `src/` or `tests/` load only the playbook and conventions. Architecture and SOLID load at feedforward. Feedforward excerpts session, graph, and glossary instead of reading those files in full. Long rules keep their commands and policy in shorter text.
 
 ### Impact
 

@@ -5,7 +5,7 @@ Ponte para o workflow. O unico always-on e `.cursor/rules/harness-workflow.mdc`.
 ## O que carregar
 
 - Sempre: `harness-workflow.mdc`
-- Ao editar `src/**/*.{ts,tsx,js,jsx}`: `voy-app.mdc`, `code-conventions.mdc`
+- Ao editar `{src,tests}/**/*.{ts,tsx,js,jsx}`: `voy-app.mdc`, `code-conventions.mdc`
 - No feedforward de implementacao e feature nova: `architecture.mdc`, `solid-principles.mdc`, `testing-workflow.mdc`, `definition-of-done.mdc`
 - Sob demanda: `harness-engineering.mdc`, `spec-lean.mdc`, `validation-pyramid.mdc`, `memory-system.mdc`, `pre-commit-hooks.mdc`
 

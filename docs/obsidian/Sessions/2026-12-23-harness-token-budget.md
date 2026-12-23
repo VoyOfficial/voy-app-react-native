@@ -16,7 +16,7 @@ Aplicar neste repo o corte de contexto do playbook de token budget: always-on un
 ## O que foi feito
 
 - Always-on passou de quatro rules para `harness-workflow.mdc` (2852 bytes).
-- Playbook e convencoes sairam do always-on e entram pelo glob de `src/`.
+- Playbook e convencoes sairam do always-on e entram pelo glob de `src/` e `tests/`.
 - Architecture e SOLID sairam do glob e carregam no feedforward.
 - Startup deixou de ler sessao, grafo e glossario.
 - Rules longas foram aparadas sem tirar gates, principios ou comandos.

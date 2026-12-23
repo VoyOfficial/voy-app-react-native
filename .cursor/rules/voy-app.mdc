@@ -1,7 +1,7 @@
 ---
 alwaysApply: false
 description: Implementation playbook. Load when editing application source.
-globs: src/**/*.{ts,tsx,js,jsx}
+globs: "{src,tests}/**/*.{ts,tsx,js,jsx}"
 ---
 
 # ORIENTATIONS - voy-app-react-native
@@ -32,7 +32,7 @@ This file should be concise and operational.
 | Topic | File | When to load |
 |------|------|--------------|
 | Clean Architecture + MVVM + DDD templates | `#architecture.mdc` | Feedforward / feature nova |
-| Code conventions & naming | `#code-conventions.mdc` | Editing `src/**/*.{ts,tsx,js,jsx}` |
+| Code conventions & naming | `#code-conventions.mdc` | Editing `{src,tests}/**/*.{ts,tsx,js,jsx}` |
 | Validation pyramid | `#validation-pyramid.mdc` | Test strategy / gates |
 | Testing workflow & commits | `#testing-workflow.mdc` | Feedforward / feature nova |
 | SOLID principles | `#solid-principles.mdc` | Feedforward / feature nova |
