@@ -1,6 +1,6 @@
 ---
-alwaysApply: true
-description: Standard end-to-end harness engineering workflow (session startup, feedforward, execution, feedback/quality gates) for any work in this repository.
+alwaysApply: false
+description: Detailed harness workflow. The always-on summary is harness-workflow.mdc.
 ---
 
 # Harness Engineering - Workflow Padrao
@@ -8,7 +8,7 @@ description: Standard end-to-end harness engineering workflow (session startup, 
 > Versao: 1.1.0
 > Fonte unica do workflow operacional deste repositorio.
 
-Este documento define o workflow padrao para qualquer trabalho neste repositorio. `AGENTS.md` apenas aponta para ca.
+Este documento define o workflow detalhado. O unico always-on e `.cursor/rules/harness-workflow.mdc`. `AGENTS.md` aponta para esse resumo.
 
 ## Regra Principal
 
@@ -24,10 +24,8 @@ Execute estes passos no inicio de cada sessao:
 
 1. Descobrir branch atual com `git branch --show-current`.
 2. Identificar a Issue relacionada pelo nome da branch quando existir (ex.: `feature/12-nome-da-feature`).
-3. Ler `CURRENT_WORK.md` para contexto de ativo/bloqueado/concluido. Nao commitar esse arquivo, nem `CONTEXT.md`.
-4. Buscar sessoes anteriores por Issue em `docs/obsidian/Sessions/`.
-5. Se houver Issue pai, carregar sessao relacionada.
-6. Se nao houver contexto em Obsidian, seguir como nova sessao sem usar `docs/memory/session/`.
+3. Ler `CURRENT_WORK.md` se existir, para contexto de ativo/bloqueado/concluido. Ausente: seguir como sessao nova. Nao commitar esse arquivo, nem `CONTEXT.md`.
+4. Startup nao le sessao, `.graphify/GRAPH_REPORT.md` nem `CONTEXT.md`.
 
 Board da org: [Project #1](https://github.com/orgs/VoyOfficial/projects/1). Issues especificam a tarefa; o board e a fila. Ao criar ou atualizar Issue/PR, sincronizar pelo skill `.cursor/skills/github/SKILL.md`.
 
@@ -40,11 +38,17 @@ Saida esperada para o usuario:
 
 Antes de editar codigo:
 
+Feedforward e o unico momento de contexto pesado. Recorte, nao dump:
+
 1. Ler a Issue no GitHub (`gh issue view <n>`) - titulo, descricao e acceptance criteria.
-2. Confirmar escopo tecnico com instrucoes aplicaveis da pasta `.cursor/rules/`.
-3. Validar padrao Clean Architecture + MVVM (`architecture.mdc`) e convencoes do projeto.
-4. Desenhar a solucao por inteiro: fluxo, camadas, arquivos alvo e testes que provam cada comportamento.
-5. Para feature nova de um modulo, preferir Spec Lean (`spec-lean.mdc`): `/speckit.lean-plan` e, apos revisao humana, `/speckit.lean-checks`. Reservar `speckit.specify` / `plan` / `tasks` para feature grande ou multi-modulo.
+2. Work Item em `docs/obsidian/Work Items/`; se ausente, dizer que nao achou.
+3. Sessao mais recente da Issue em `docs/obsidian/Sessions/`, e o parent se houver; se ausente, dizer que nao achou. Sem Obsidian, seguir sem `docs/memory/session/`.
+4. Recorte de `.graphify/GRAPH_REPORT.md`: god nodes e conexoes da feature, se o arquivo existir.
+5. Recorte de `CONTEXT.md`: so termos citados pela Issue ou pelo grill.
+6. Dump integral de grafo, glossario ou sessoes so se o recorte nao bastar, e diga o motivo.
+7. Confirmar escopo com as rules do feedforward: `architecture.mdc`, `solid-principles.mdc`, `testing-workflow.mdc`, `definition-of-done.mdc`. Convencoes e `voy-app.mdc` entram pelo glob de `src/`.
+8. Desenhar a solucao por inteiro: fluxo, camadas, arquivos alvo e testes que provam cada comportamento.
+9. Para feature nova de um modulo, preferir Spec Lean (`spec-lean.mdc`): `/speckit.lean-plan` e, apos revisao humana, `/speckit.lean-checks`. Reservar `speckit.specify` / `plan` / `tasks` para feature grande ou multi-modulo.
 
 Checklist de entrada:
 
@@ -71,7 +75,7 @@ Ordem de validacao:
 
 1. Unit tests (domain - base da piramide).
 2. Integration tests (data + presentation).
-3. E2E - ainda nao configurado (ver `validation-pyramid.mdc`); quando existir, vira gate final. Playwright e web-only e nao substitui esse gate.
+3. E2E Maestro existe como evidencia (`e2e-testing.mdc`, `validation-pyramid.mdc`) e ainda nao bloqueia merge. Playwright e web-only e nao substitui esse gate.
 
 Regra de pronto:
 
@@ -144,9 +148,11 @@ Ao finalizar a task (normalmente abertura de PR):
 
 ## Instrucoes Relacionadas
 
-Sempre ligadas: este arquivo, `voy-app.mdc`, `code-conventions.mdc`.
+Sempre ligado: somente `harness-workflow.mdc`.
 
-Ao editar `src/**/*.{ts,tsx,js,jsx}`: `architecture.mdc`, `solid-principles.mdc`.
+No glob `src/**/*.{ts,tsx,js,jsx}`: `voy-app.mdc`, `code-conventions.mdc`.
+
+No feedforward de implementacao e feature nova: `architecture.mdc`, `solid-principles.mdc`, `testing-workflow.mdc`, `definition-of-done.mdc`.
 
 Sob demanda:
 

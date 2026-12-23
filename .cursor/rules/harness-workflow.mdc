@@ -1,0 +1,73 @@
+---
+alwaysApply: true
+description: Single always-on workflow summary. Code rules load only when the task needs them.
+---
+
+# Harness workflow
+
+Unico always-on. Detalhe operacional: `.cursor/rules/harness-engineering.mdc`. `AGENTS.md` aponta para este resumo.
+
+## Fluxo
+
+1. Session Startup
+2. Feedforward (solucao inteira desenhada)
+3. Implementacao com testes obrigatorios
+4. Feedback (piramide + `/speckit.verify` se houver `checks.md`)
+5. Commit
+6. Session Save
+
+## Startup (primeiro prompt)
+
+1. `git branch --show-current`. Issue se o nome da branch tiver numero.
+2. Ler `CURRENT_WORK.md` se existir. Ausente: seguir como sessao nova. Nao commitar `CURRENT_WORK.md` nem `CONTEXT.md`.
+3. Responder em 1-2 linhas: tarefa, estado, proximo passo. Sem contexto: seguir sem ruido.
+
+Startup nao le sessao, `.graphify/GRAPH_REPORT.md` nem `CONTEXT.md`.
+
+## Feedforward
+
+Somente ao implementar, continuar a Issue, grill ou kickoff:
+
+- Issue no GitHub quando houver numero.
+- Work Item em `docs/obsidian/Work Items/`; se ausente, dizer que nao achou.
+- Sessao mais recente da Issue, e o parent se houver; se ausente, dizer que nao achou.
+- Recorte de `.graphify/GRAPH_REPORT.md`: god nodes e conexoes da feature, se o arquivo existir.
+- Recorte de `CONTEXT.md`: so termos citados pela Issue ou pelo grill.
+- Dump integral so se o recorte nao bastar, e diga o motivo.
+
+Desenhar fluxo, camadas, arquivos e testes antes da primeira edicao.
+
+## Carga
+
+- Glob `src/**/*.{ts,tsx,js,jsx}`: somente `voy-app.mdc` e `code-conventions.mdc`.
+- Feedforward de implementacao e feature nova: `architecture.mdc`, `solid-principles.mdc`, `testing-workflow.mdc`, `definition-of-done.mdc`.
+- Sob demanda: demais rules, skills e subagentes.
+
+## Spec Lean
+
+Feature de um modulo: `/speckit.lean-plan`, revisao humana, `/speckit.lean-checks`, implementacao em contexto novo com `plan.md` + `checks.md`, `/speckit.verify`.
+`speckit.specify` / `plan` / `tasks` so para feature grande ou multi-modulo.
+Quem implementa nao declara done.
+
+## Gates
+
+- Unit: `yarn test`. Integration obrigatoria: `yarn test:integration` (`yarn test` nao cobre `*.integration.spec.ts`).
+- E2E Maestro e evidencia; ainda nao bloqueia merge. Ver `e2e-testing.mdc`.
+- DoD: `./scripts/validate-dod.sh --task <id>` e `definition-of-done.mdc`.
+- Nao abrir PR com teste obrigatorio pendente.
+- Husky: nunca `--no-verify` nem `HUSKY=0`.
+
+## Commit
+
+Conventional Commits em ingles, uma linha: `<type>(<module>/<file>): <description>`.
+Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`, `perf`.
+Atomico, ordem domain, data, presentation, testes.
+
+## Session Save
+
+Trabalho significativo: atualizar `docs/obsidian/Sessions/` e `CURRENT_WORK.md`.
+Decisao de workflow vira ADR em `docs/obsidian/Decisions/`.
+
+## Diagnostico
+
+Falha local: `.cursor/skills/reactotron/SKILL.md`. Recorte de log, nao dump.

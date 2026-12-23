@@ -1,5 +1,7 @@
 ---
-alwaysApply: true
+alwaysApply: false
+description: Naming and code conventions. Load when editing application source.
+globs: src/**/*.{ts,tsx,js,jsx}
 ---
 
 # Code Conventions - voy-app-react-native
