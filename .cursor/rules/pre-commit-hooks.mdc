@@ -1,118 +1,50 @@
 ---
 alwaysApply: false
-description: Pre-commit hook feedback sensors - fast computational checks that run before every commit/push (implemented via Husky).
+description: Husky feedback sensors that run before commit and push. Load when changing hooks or diagnosing a blocked commit.
 ---
 
-# 🔒 GIT HOOKS (Husky) - Feedback Sensors
+# Git hooks (Husky)
 
-> **Versão**: 2.0.0
-> **Harness Role**: Feedback Sensors - Computacional (Fast + Full)
-> **Estado atual**: ✅ **Implementado** (Husky 8 + lint-staged + jscpd + validação de commit)
+Hooks are fast computational sensors. DoD is the final gate. Related: `harness-workflow.mdc`, `validation-pyramid.mdc`, `definition-of-done.mdc`.
 
----
+## Hooks
 
-## 🎛️ Papel no Harness Engineering
+| Hook | Blocks | What runs |
+|---|---|---|
+| `commit-msg` | Yes | Conventional Commits format from `harness-workflow.mdc` |
+| `pre-commit` | Yes | Scoped TypeScript, jscpd, lint-staged |
+| `pre-push` | Yes | Commit messages in the range, range duplication, `yarn lint:check`, unit tests |
+| `post-commit` / `post-checkout` / `post-merge` / `post-rewrite` | No | Advisory graphify rebuild |
 
-Git hooks são **Feedback Sensors Computacionais**:
+### commit-msg
 
-```
-┌────────────────────────────────────────────────────────────┐
-│  PRE-COMMIT / COMMIT-MSG = FAST VALIDATION (<30s)          │
-│  PRE-PUSH = FULL VALIDATION (lint completo + suite unit)   │
-├────────────────────────────────────────────────────────────┤
-│  📊 TIPO: Computacional (100% determinístico)              │
-│  🎯 OBJETIVO: Catch issues BEFORE they reach o repositorio │
-└────────────────────────────────────────────────────────────┘
-```
+Format: `<type>(<module>/<file>): <description>`
 
-**Relacionado**: `harness-engineering.mdc`, `validation-pyramid.mdc`, `definition-of-done.mdc`
+- Types: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`, `perf`
+- English, ASCII, one line, no body
+- Merge commits keep the default git message
 
----
+### pre-commit
 
-## 📦 Hooks Implementados
+1. `tsc --noEmit`, but block only when a staged file appears in the errors. Older type debt does not block unrelated commits.
+2. jscpd on staged `tsx?`/`jsx?`, limit 7% (`.jscpd.json`).
+3. lint-staged: `eslint --fix`, `prettier --write`, `yarn test:staged`.
 
-| Hook | Bloqueia? | O que roda |
-|------|-----------|------------|
-| `commit-msg` | Sim | Formato Conventional Commits (`harness-engineering.mdc`) |
-| `pre-commit` | Sim | TypeScript (escopado) → jscpd → lint-staged |
-| `pre-push` | Sim | Revalida commits do range → duplicação do range (jscpd) → `yarn lint:check` → testes unitários |
-| `post-commit`/`post-checkout`/`post-merge`/`post-rewrite` | Não | Rebuild do grafo `graphify` (advisory) |
+### pre-push
 
-### `commit-msg`
+1. Revalidate every commit message in `merge-base(origin/<branch>)..HEAD`.
+2. jscpd only on `src/` files the range introduces (`scripts/duplication-check-range.sh`). The whole-repo aggregate does not block push. Manual check: `yarn duplication:check:range`.
+3. `yarn lint:check`.
+4. Unit suite: `npx jest --passWithNoTests --no-cache --runInBand`, without a coverage gate.
 
-Valida o formato definido em `harness-engineering.mdc` (seção "Commit e Rastreabilidade"):
+`yarn test:integration` does not run on pre-push. It always calls `.env.prod` and is required by DoD: `./scripts/validate-dod.sh` runs it, and `--skip-tests` does not skip it.
 
-```
-<type>(<module>/<file>): <description>
-```
+## Known debt
 
-- Tipos válidos: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`, `perf`
-- Sem caracteres não-ASCII (descrição em inglês)
-- Sem corpo de mensagem (uma linha só)
-- Merge commits são ignorados (mensagem padrão do git)
+1. About 38 pre-existing TypeScript errors. Pre-commit blocks only staged files. See `yarn typecheck`.
+2. `yarn test --coverage` fails the branch threshold even when tests pass. Pre-push runs tests without `--coverage`.
+3. Integration tests need the prod host, so they stay in DoD rather than the push hook.
 
-### `pre-commit`
+## Bypass
 
-1. **TypeScript (escopado)** — roda `tsc --noEmit` mas só bloqueia se um **arquivo staged** aparecer nos erros. O projeto tem débito de tipagem pré-existente (ver seção "Débitos Conhecidos" abaixo); não bloqueamos commits não relacionados por causa dele.
-2. **jscpd** — duplicação de código nos arquivos staged (`.tsx?`/`.jsx?`), limite **7%** (`.jscpd.json`).
-3. **lint-staged** — por arquivo `*.{js,jsx,ts,tsx}` staged: `eslint --fix` → `prettier --write` → `yarn test:staged` (jest `--findRelatedTests`).
-
-### `pre-push`
-
-1. Revalida **todas** as mensagens de commit no range `merge-base(origin/<branch>)..HEAD` (pega commits que entraram via rebase/cherry-pick e escaparam do `commit-msg`).
-2. **jscpd no range do push** — só os arquivos de `src/` que o range introduz (`scripts/duplication-check-range.sh`). O agregado do repositório não bloqueia o push: um gate sobre `src/` inteiro empurra para `--no-verify`. Inspeção manual: `yarn duplication:check:range`.
-3. `yarn lint:check` — ESLint completo, sem `--fix` (checagem, não correção).
-4. Suite de testes **unitários** (`npx jest --passWithNoTests --no-cache --runInBand`) — sem coverage gate (ver "Débitos Conhecidos").
-
-**Integration tests (`yarn test:integration`) NÃO rodam no pre-push**: a suíte sempre chama o host de `.env.prod` (cold start do Render, timeout longo), o que é frágil para um git hook automático. O Definition of Done exige essa suite sempre: `./scripts/validate-dod.sh` executa `yarn test:integration` e falha se ela não passar. `--skip-tests` não dispensa o passo. Sem essa execução verde, a task não está done.
-
----
-
-## ⚠️ Débitos Conhecidos (não escondidos, documentados para ação futura)
-
-Estes itens existiam **antes** da implementação dos hooks e não foram corrigidos automaticamente (fora do escopo de configurar o harness):
-
-1. **TypeScript**: ~38 erros de tipo pré-existentes em ~18 arquivos (rode `yarn typecheck` para ver a lista atual). Até serem corrigidos, o pre-commit só bloqueia erros em arquivos que você está staged, não o débito antigo.
-2. **Coverage**: `yarn test --coverage` falha hoje (branches ~88% vs 90% exigido em `jest.config.js`), mesmo com 100% dos testes passando. O pre-push roda os testes **sem** `--coverage` por esse motivo. Ajustar o threshold ou fechar a lacuna de cobertura é um trabalho separado.
-3. **`yarn test:integration`**: sempre usa `API_URL` de `.env.prod`. O pre-push não os executa (rede + cold start). O DoD executa e bloqueia se falharem (`scripts/validate-dod.sh`).
-
-**Ação recomendada**: abrir issues de débito técnico para os itens 1 e 2, e reavaliar o threshold do jest quando resolvidos.
-
----
-
-## 🔧 Scripts Relacionados (`package.json`)
-
-```json
-{
-	"lint": "eslint '*/**/*.{js,jsx,ts,tsx}' --fix",
-	"lint:check": "eslint '*/**/*.{js,jsx,ts,tsx}'",
-	"typecheck": "tsc --noEmit",
-	"duplication:check": "jscpd src --config .jscpd.json",
-	"duplication:check:range": "sh scripts/duplication-check-range.sh",
-	"test:staged": "jest --passWithNoTests --findRelatedTests --no-cache --runInBand"
-}
-```
-
----
-
-## 🚫 Bypass (Use com Cuidado)
-
-```bash
-# Bypass pre-commit/pre-push/commit-msg (EVITE)
-git commit --no-verify -m "emergency fix"
-git push --no-verify
-
-# Bypass de hooks via variavel de ambiente
-HUSKY=0 git push
-```
-
-**⚠️ AVISO**: Bypass deve ser exceção (ex.: hotfix crítico em produção). Se isso virar rotina, ajuste de processo/configuração é necessário. Ver `harness-engineering.mdc` (nunca usar `--no-verify`/`HUSKY=0`).
-
----
-
-## 🔗 Relacionados
-
-- `harness-engineering.mdc` - Framework geral e formato de commit
-- `validation-pyramid.mdc` - Todas as camadas de testes
-- `definition-of-done.mdc` - Gate manual antes do PR (complementa, não duplica, os hooks)
-- `code-conventions.mdc` - Regras de código
+Never use `--no-verify` or `HUSKY=0`. If a hook fails, fix the code.
