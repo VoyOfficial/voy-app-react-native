@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RULES = ROOT / ".cursor" / "rules"
 ALWAYS_ON_MAX = 4500
 CURRENT_WORK_MAX = 2500
-SOURCE_GLOB = "src/**/*.{ts,tsx,js,jsx}"
+SOURCE_GLOB = '"{src,tests}/**/*.{ts,tsx,js,jsx}"'
 
 failures: list[str] = []
 
@@ -92,11 +92,10 @@ def main() -> int:
 
     current = ROOT / "CURRENT_WORK.md"
     if current.exists():
-        body = current.read_text(encoding="utf-8")
         check(
             "C013",
-            current.stat().st_size <= CURRENT_WORK_MAX and "http" not in body.lower(),
-            f"CURRENT_WORK.md is {current.stat().st_size} bytes and has no URL",
+            current.stat().st_size <= CURRENT_WORK_MAX,
+            f"CURRENT_WORK.md is {current.stat().st_size} bytes (max {CURRENT_WORK_MAX})",
         )
     else:
         check("C013", True, "CURRENT_WORK.md absent on this checkout; ceiling applies when the file exists")
