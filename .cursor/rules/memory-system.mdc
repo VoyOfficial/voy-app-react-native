@@ -42,9 +42,8 @@ docs/
 
 1. Obter branch atual: `git branch --show-current`.
 2. Identificar a Issue do GitHub relacionada (pelo nome da branch, quando existir).
-3. Ler `CURRENT_WORK.md`.
-4. Ler sessoes recentes em `docs/obsidian/Sessions/`.
-5. Se houver Issue pai/filha, carregar contexto relacionado.
+3. Ler `CURRENT_WORK.md` se existir. Ausente: seguir como sessao nova.
+4. Startup nao le sessao, grafo nem `CONTEXT.md`.
 
 Saida esperada para o usuario:
 
@@ -53,25 +52,26 @@ Saida esperada para o usuario:
 ## 2) Feedforward (antes de editar codigo)
 
 1. Ler a Issue no GitHub (`gh issue view <n>`) - titulo, descricao, acceptance criteria.
-2. Consultar instrucoes relevantes em `.cursor/rules/`.
-3. Validar alinhamento com arquitetura e convencoes (Clean Architecture + MVVM, SOLID, code style).
-4. **Garantir Work Item local existe** (OBRIGATORIO):
-   - Verificar: `docs/obsidian/Work Items/[Tasks|Features|Bugs]/ISSUE-<n>.md`
-   - SE nao existir → CRIAR usando template da secao 8
-   - Paths por tipo:
-     - Feature: `docs/obsidian/Work Items/Features/ISSUE-<n>.md`
-     - Bug: `docs/obsidian/Work Items/Bugs/ISSUE-<n>.md`
-     - Task: `docs/obsidian/Work Items/Tasks/ISSUE-<n>.md`
-5. Definir estrategia de teste (unit, integration; E2E quando configurado).
+2. Work Item local; se ausente, dizer que nao achou. Nao criar arquivo so para preencher o feedforward.
+3. Sessao mais recente da Issue, e o parent se houver; se ausente, dizer que nao achou.
+4. Recorte de `.graphify/GRAPH_REPORT.md` (god nodes e conexoes da feature) se existir.
+5. Recorte de `CONTEXT.md`: so termos citados pela Issue ou pelo grill.
+6. Dump integral so se o recorte nao bastar, e diga o motivo.
+7. Consultar `architecture.mdc`, `solid-principles.mdc` e convencoes.
+8. Se a Issue existir e o Work Item ainda nao existir, criar com o template da secao 8:
+   - Feature: `docs/obsidian/Work Items/Features/ISSUE-<n>.md`
+   - Bug: `docs/obsidian/Work Items/Bugs/ISSUE-<n>.md`
+   - Task: `docs/obsidian/Work Items/Tasks/ISSUE-<n>.md`
+9. Definir estrategia de teste (unit, integration; E2E quando configurado).
 
 ## 3) Ordem de Consulta (3 camadas)
 
 1. Arquitetura:
-   - `docs/architecture/`
-   - instrucoes tecnicas em `.cursor/rules/`
-2. Memoria do projeto:
-   - `docs/obsidian/Sessions/`
-   - `docs/memory/repo/`
+   - `architecture.mdc` no feedforward
+   - ADRs em `docs/adr/` e `docs/obsidian/Decisions/` quando a pergunta for de decisao
+2. Memoria do projeto, por recorte:
+   - sessao mais recente da Issue em `docs/obsidian/Sessions/`, e o parent se houver
+   - convencao recorrente so se o arquivo citado existir
 3. Codigo bruto:
    - abrir codigo detalhado somente apos 1-2, ou quando necessario para editar.
 

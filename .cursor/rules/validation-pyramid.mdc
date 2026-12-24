@@ -1,293 +1,60 @@
 ---
 alwaysApply: false
-description: Validation pyramid strategy (unit, integration, E2E) - feedback sensors for deciding what/how to test.
+description: Validation pyramid (unit, integration, E2E) and the commands that prove each layer.
 ---
 
-# 🧪 VALIDATION PYRAMID - Feedback Sensors
+# Validation pyramid
 
-> **Versão**: 1.0.0
-> **Contexto**: Harness Engineering - Behaviour Harness
+Sensors, from base to top: TypeScript/ESLint, unit, integration, E2E.
 
----
+## Unit
 
-## 🎯 Overview
+- Domain rules, helpers, DTO mappers, ViewModels with the UseCase mocked.
+- Domain tests mock the Repository interface and do not mock React Native.
+- Focused run: `npx jest --findRelatedTests <file> --no-cache --passWithNoTests`
+- Coverage run: `yarn test --coverage`
+- `yarn test` does not run `*.integration.spec.ts`.
 
-A pirâmide de validação define os **feedback sensors** para o **Behaviour Harness** - a camada que valida se a aplicação funciona conforme esperado.
+## Mutation (Stryker)
 
-```
-                 /\
-                /  \     E2E Tests (Maestro / Android)
-               / 🎯 \    Presente — smoke no GHA; AINDA NAO bloqueia merge
-              /______\   Sensor: evidencia visual (artifact); Gate 2 futuro
-             /        \
-            / 🔗      \  Integration Tests
-           /   Tests   \ ~20-30% • data + presentation integrados
-          /______________\ Sensor: integracao validada
-         /                \
-        /    🧩 Unit      \  Unit Tests
-       /      Tests        \ ~60-75% • domain (entities/usecases) isolado
-      /____________________\ Sensor: comportamento correto
+Sensor on unit tests, not a new pyramid layer and not a commit gate.
 
-     ──────────────────────────────────────────────
-        📊 Static Analysis (TypeScript, ESLint)
-        Sensor: Código válido e consistente
-```
+- Run manually: `yarn mutation:check`
+- Scope today: `src/data` (executable logic). `domain` here is contracts. Presentation is outside Stryker's React Native support.
+- `thresholds.break` is null: report the score, do not fail the command.
+- Not in pre-commit or pre-push.
 
-**Nota sobre E2E:** Maestro + emulador Android no GitHub Actions (`e2e/`, `.github/workflows/e2e-android.yml`). Guia: `.cursor/rules/e2e-testing.mdc`. Neste spike (#110) o smoke é **evidência opcional** — unit + integration continuam sendo o "done" de merge. Promover a gate final (required check + Gate 2 DoD) fica para issue seguinte, depois do smoke estável. Playwright é web-only e não cobre este app.
+## Integration
 
----
+- Repository implementation with DataSource, ViewModel with View, mocked service flows.
+- Command required by DoD: `yarn test:integration`
+- Pre-push does not run this suite. DoD does.
 
-## 🧩 Camada 1: Unit Tests (Feedback Computacional)
+## E2E
 
-### Papel no Harness
+Maestro on Android is present and not blocking merge.
 
-- **Tipo**: Feedback Sensor - Computacional
-- **Timing**: Durante desenvolvimento + Pré-commit
-- **Velocidade**: ~10-100ms por teste
-- **Confiabilidade**: 100% determinístico
+- Flows: `e2e/flows/`. Mock: `e2e/mock/`. CI: `e2e-android`.
+- Local: `yarn e2e:mock`, `yarn e2e:maestro:smoke`, `yarn e2e:smoke:local`
+- Details: `e2e-testing.mdc`
+- Playwright is web-only and does not replace this gate.
+- Promote to blocking only after the smoke is stable, the check is required, and DoD Gate 2 says so.
 
-### O que Valida
+## Static analysis
 
-- Regras de negócio isoladas (`domain/entities`, `domain/usecases`) — **sem** mocks de React/RN, apenas mock do `Repository` (interface)
-- Helpers e utility functions
-- Transformações de dados (mappers DTO → Entity)
-- ViewModels com UseCase mockado
+- `yarn typecheck`
+- `yarn lint` / `yarn lint:check`
 
-### Estrutura de Testes
+## Order
 
-```typescript
-// __tests__/domain/usecases/GetPlaceListUseCase.test.ts
+1. During work: types, lint, focused Jest.
+2. Pre-commit: scoped typecheck, jscpd, lint-staged. See `pre-commit-hooks.mdc`.
+3. Before done: unit and `yarn test:integration`. E2E artifact is evidence until Gate 2 is promoted.
 
-describe('GetPlaceListUseCase', () => {
-	describe('success scenarios', () => {
-		it('should return places from repository', async () => {
-			mockRepository.getList.mockResolvedValue(mockPlaces)
+## Checklist
 
-			const useCase = new GetPlaceListUseCase(mockRepository)
-			const result = await useCase.execute()
-
-			expect(result).toEqual(mockPlaces)
-		})
-	})
-
-	describe('error scenarios', () => {
-		it('should propagate repository errors', async () => {
-			mockRepository.getList.mockRejectedValue(new Error('API Error'))
-
-			const useCase = new GetPlaceListUseCase(mockRepository)
-
-			await expect(useCase.execute()).rejects.toThrow('API Error')
-		})
-	})
-})
-```
-
-### Comandos
-
-```bash
-# Rodar testes relacionados a arquivos modificados (pré-commit)
-npx jest --findRelatedTests src/features/place/domain/usecases/GetPlaceListUseCase.ts --no-cache --passWithNoTests
-
-# Rodar suite completa de uma feature
-npx jest src/features/place -c jest.config.js
-
-# Rodar com coverage (feedback de cobertura)
-yarn test --coverage
-```
-
----
-
-## 🧬 Sensor de Qualidade: Mutation Testing (Stryker)
-
-Mutation testing não é uma camada nova da pirâmide — é um **sensor sobre a Camada 1 (Unit Tests)**: mede se os testes realmente *matam* comportamento incorreto (asserções fortes), não apenas se cobrem linhas/branches (coverage % pode ser alto com asserções fracas).
-
-### Escopo (por que so `src/data`)
-
-| Camada | Roda mutation testing? | Motivo |
-|---|---|---|
-| `domain` | ❌ Não | Neste projeto `domain` é 100% interfaces/models/enums — zero código executável, zero mutantes gerados |
-| `data` | ✅ Sim | UseCases + mappers + error classes: TypeScript puro, lógica real, testes com HTTP mockado |
-| `infra` | ⚠️ Parcial (fora do escopo atual) | Mistura adapter puro (`axiosAdapter.ts`) com adapter que importa módulo nativo RN (`geolocationAdapter.ts`) — reavaliar se algum dia for isolado |
-| `presentation` | ❌ Não | StrykerJS não tem suporte oficial a React Native (só React/CRA) |
-
-### Comando (manual, não é gate automático)
-
-```bash
-yarn mutation:check   # roda `stryker run`, ~25-30min hoje (294 mutantes em src/data)
-```
-
-**Não está no `pre-commit`/`pre-push`**: mutation testing roda a suite inteira uma vez por mutante — lento por natureza. É um comando manual/periódico, ideal para rodar antes de fechar uma feature que toca `data/` ou como job agendado de CI (não bloqueante no início).
-
-### Configuração (`stryker.conf.json`)
-
-- `testRunner: jest`, `coverageAnalysis: "off"` — o projeto usa `babel-plugin-root-import` para o alias `~/...` (não `moduleNameMapper`), então o resolver estático do Jest usado por `--findRelatedTests`/`perTest` não enxerga esses imports (`enableFindRelatedTests` precisa ficar `false`, senão o dry-run falha com "no tests found").
-- Sem `checkers: ["typescript"]` — o checker faz um type-check completo do projeto e trava no débito de 38 erros de TS já conhecido (fora de `data`, ver `pre-commit-hooks.mdc`). Como o Jest deste projeto transforma `.ts` via Babel (não `ts-jest`), a ausência do checker não muda o que já era validado em tempo de teste.
-- `thresholds.break: null` — reporta score, não quebra o comando. Ajustar depois de tratar os gaps abaixo.
-
-### Baseline registrado (2026-08-28, `src/data/**`)
-
-**Score geral: 82.31%** (242 mortos / 294 mutantes, 0 timeout, 52 sobreviventes)
-
-| Arquivo/pasta | Score | Observação |
-|---|---|---|
-| `errors/*` (todas as classes de erro) | 33.33% | Mutantes que trocam `this.message`/`this.name` por `""` sobrevivem — os testes não afirmam o texto/nome do erro, só que ele foi lançado |
-| `useCases/remoteGetPlaceDetails.ts` | 79.03% | Vários fallbacks `|| ''` / `|| []` não testados quando o campo vem ausente da API |
-| `useCases/remoteListRecommendations.ts` | 75.51% | Mesmo padrão de fallback não testado |
-| `useCases/remoteGetUser.ts` | 94.44% | 1 mutante real: `throw new UserNotFoundError()` → removido e o teste continua passando (teste não verifica que a exception é lançada) |
-| `useCases/remoteListPlaces.ts`, demais useCases | 86-100% | Gaps pontuais, mesmo padrão de fallback não testado |
-
-Nenhum desses é bloqueante hoje (threshold report-only), mas são candidatos concretos para reforçar asserções na próxima vez que esses arquivos forem tocados.
-
----
-
-## 🔗 Camada 2: Integration Tests (Feedback Computacional)
-
-### Papel no Harness
-
-- **Tipo**: Feedback Sensor - Computacional
-- **Timing**: Pré-push + PR
-- **Velocidade**: ~100-500ms por teste
-- **Confiabilidade**: 100% determinístico
-
-### O que Valida
-
-- Integração `Repository` implementação ↔ `DataSource` (mapeamento correto)
-- Integração ViewModel ↔ View
-- Fluxos de navegação mockados
-- Chamadas de serviço com respostas mockadas
-
-### Estrutura de Testes
-
-```typescript
-// __tests__/presentation/PlaceListScreen.integration.test.tsx
-
-describe('PlaceListScreen Integration', () => {
-	beforeEach(() => {
-		jest.clearAllMocks()
-	})
-
-	it('should render loading state correctly', () => {
-		mockUseCase.execute.mockReturnValue(new Promise(() => {})) // Never resolves
-
-		const { getByTestId } = render(<PlaceListScreen />)
-
-		expect(getByTestId('loading-skeleton')).toBeTruthy()
-	})
-
-	it('should display data after loading', async () => {
-		mockUseCase.execute.mockResolvedValue(mockPlaces)
-
-		const { findByText } = render(<PlaceListScreen />)
-
-		await findByText(mockPlaces[0].name)
-	})
-})
-```
-
-### Comandos
-
-```bash
-# Rodar integration tests de uma feature
-npx jest src/features/place --testPathPattern='integration.test' -c jest.config.js
-
-# Rodar todos os integration tests (comando do DoD; yarn test nao inclui estes arquivos)
-yarn test:integration
-```
-
----
-
-## 🎯 Camada 3: E2E Tests (Maestro — presente, não bloqueante)
-
-- Flows: `e2e/flows/` (smoke Home → Search).
-- Mock determinístico: `e2e/mock/` (contrato v1; sem Render).
-- CI: workflow `e2e-android` sobe AVD, instala APK debug, roda Maestro, publica artifact.
-- Comandos locais: `yarn e2e:mock`, `yarn e2e:maestro:smoke`, `yarn e2e:smoke:local`.
-- Detalhes: `.cursor/rules/e2e-testing.mdc` e `e2e/README.md`.
-
-**Caminho até Gate 2 bloqueante:** estabilizar o smoke → marcar o check como required na branch protection → atualizar `definition-of-done.mdc` / `testing-workflow.mdc` para exigir E2E verde.
-
----
-
-## 📊 Static Analysis (Feedback Computacional Base)
-
-### TypeScript - Type Safety Sensor
-
-```bash
-# Check pré-commit
-npx tsc --noEmit
-
-# Check strict
-npx tsc --noEmit --strict
-```
-
-### ESLint - Code Quality Sensor
-
-```bash
-# Check completo
-yarn lint
-```
-
----
-
-## 🔄 Workflow de Validação Completo
-
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    VALIDATION WORKFLOW - FEEDBACK CHAIN                  │
-├─────────────────────────────────────────────────────────────────────────┤
-│                                                                          │
-│  1️⃣ DURANTE DESENVOLVIMENTO                                             │
-│     ├─→ TypeScript LSP ──→ Erro de tipo? Fix antes de continuar        │
-│     ├─→ ESLint LSP     ──→ Violação? Fix ou ignorar com justificativa  │
-│     └─→ Jest watch     ──→ Teste falhou? Corrigir o comportamento    │
-│                                                                          │
-│  2️⃣ PRÉ-COMMIT (Husky - ver pre-commit-hooks.mdc)                       │
-│     └─→ typecheck (escopado) + jscpd + lint-staged ──→ Falhou? Bloqueado │
-│                                                                          │
-│  3️⃣ PULL REQUEST                                                        │
-│     ├─→ Unit + Integration ──→ Falhou? PR não pode ser merged          │
-│     └─→ Coverage       ──→ Abaixo do threshold? Warning                 │
-│                                                                          │
-└─────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 📋 Checklist de Validação por Feature
-
-```markdown
-## ✅ Validation Checklist - [Issue #NN]
-
-### 🧩 Unit Tests
-
-- [ ] UseCase/domain tests passando
-- [ ] Helper functions tests passando
-- [ ] Edge cases cobertos
-- [ ] Error scenarios cobertos
-- [ ] Coverage > 80% para novo código
-
-### 🔗 Integration Tests
-
-- [ ] Repository + DataSource integration test
-- [ ] ViewModel + View integration test
-- [ ] Interações de usuário testadas
-
-### 📊 Static Analysis
-
-- [ ] TypeScript sem erros
-- [ ] ESLint sem warnings críticos
-- [ ] No circular dependencies
-
-### 📝 Documentation
-
-- [ ] Obsidian Work Item atualizado
-- [ ] Session file atualizado
-```
-
----
-
-## 🔗 Relacionados
-
-- `harness-engineering.mdc` - Framework geral
-- `architecture.mdc` - Clean Architecture + MVVM + DDD
-- `code-conventions.mdc` - Coding standards
+- [ ] Domain/UseCase tests cover success and error
+- [ ] Repository + DataSource integration covered
+- [ ] ViewModel + View integration covered
+- [ ] `yarn test:integration` executed in this validation
+- [ ] TypeScript and ESLint clean for the change
